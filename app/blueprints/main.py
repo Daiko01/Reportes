@@ -4,12 +4,14 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models import Trabajador, ReporteResumen, CierreMensual
 import datetime
+from flask_login import login_required
 
 # Creamos el Blueprint
 bp = Blueprint('main', __name__)
 
 # --- RUTA DE INICIO (El Dashboard Simplificado) ---
 @bp.route("/")
+@login_required
 def index():
     """Muestra el Dashboard principal."""
     

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="header-container">
+    <h2><i class="fas fa-user-plus icon-header"></i> {{ titulo }}</h2>
+    <a href="{{ url_for('admin.gestionar_usuarios') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al Listado
+    </a>
+</div>
+
+<div class="form-container-wrapper">
+    <div class="form-container card p-4">
+
+        <form method="POST">
+            {{ form.hidden_tag() }}
+
+            <div class="form-row">
+                <div class="form-group col-md-6">
+
+                    <label class="font-weight-bold" for="username">RUT (será el nombre de usuario)</label>
+
+                    {% if not (usuario and usuario.id) %}
+                    {{ form.username(class="form-control", id="username", placeholder="Ej: 12.345.678-9",
+                    oninput="formatRutOnInput(this)", maxlength="12") }}
+                    {% if form.username.errors %}
+                    {% for error in form.username.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                    {% endif %}
+                    {% else %}
+                    <input type="text" class="form-control" id="username" value="{{ usuario.username | format_rut }}"
+                        readonly disabled>
+                    <small class="form-text text-muted">El RUT (username) no se puede modificar.</small>
+                    {% endif %}
+                </div>
+
+                <div class="form-group col-md-6">
+                    {{ form.nombre_completo.label(class="font-weight-bold") }}
+                    {{ form.nombre_completo(class="form-control", placeholder="Ej: Juan Pérez") }}
+                    {% if form.nombre_completo.errors %}
+                    <small class="text-danger">{{ form.nombre_completo.errors[0] }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group col-md-7">
+                    {{ form.email.label(class="font-weight-bold") }}
+                    {{ form.email(class="form-control", placeholder="Ej: juan.perez@dominio.cl") }}
+                    {% if form.email.errors %}
+                    <small class="text-danger">{{ form.email.errors[0] }}</small>
+                    {% endif %}
+                </div>
+
+                <div class="form-group col-md-5">
+                    {{ form.role.label(class="font-weight-bold") }}
+                    {{ form.role(class="form-control") }}
+                    {% if form.role.errors %}
+                    <small class="text-danger">{{ form.role.errors[0] }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if not (usuario and usuario.id) %}
+            <hr>
+            <h5 class="mb-3">Crear Contraseña</h5>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    {{ form.password.label(class="font-weight-bold") }}
+                    {{ form.password(class="form-control") }}
+                    {% if form.password.errors %}
+                    <small class="text-danger">{{ form.password.errors[0] }}</small>
+                    {% endif %}
+                </div>
+                <div class="form-group col-md-6">
+                    {{ form.password_confirmar.label(class="font-weight-bold") }}
+                    {{ form.password_confirmar(class="form-control") }}
+                    {% if form.password_confirmar.errors %}
+                    <small class="text-danger">{{ form.password_confirmar.errors[0] }}</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if usuario and usuario.id %}
+            <hr>
+            <div class="form-group">
+                <div class="custom-control custom-switch">
+                    {{ form.is_active(class="custom-control-input", id="is_active", disabled=(usuario.id ==
+                    current_user.id)) }}
+                    {{ form.is_active.label(class="custom-control-label", for="is_active") }}
+                    {% if usuario.id == current_user.id %}
+                    <small class="form-text text-muted">No puede deshabilitar su propia cuenta.</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <hr>
+
+            <div class="text-right">
+                <a href="{{ url_for('admin.gestionar_usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% if usuario and usuario.id %}Actualizar Usuario{% else %}Crear Usuario{% endif %}
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function formatRutOnInput(input) {
+        var rut = input.value.replace(/[^0-9kK]/gi, '');
+        if (rut.length > 9) {
+            rut = rut.substring(0, 9);
+        }
+        var dv = rut.slice(-1).toUpperCase();
+        var body = rut.slice(0, -1);
+        var bodyFormatted = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        if (body.length > 0) {
+            input.value = bodyFormatted + '-' + dv;
+        } else {
+            input.value = dv;
+        }
+    }
+</script>
+{% endblock %}

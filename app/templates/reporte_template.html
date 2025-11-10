@@ -102,7 +102,7 @@
             </thead>
             <tbody>
                 <tr>
-                    <td>Sub-Total Descuentos (Tabla)</td>
+                    <td>Sub Total Descuentos</td>
                     <td class="numero">{{ resumen.sub_total_desc_tabla | format_numero }}</td>
                 </tr>
                 <tr>
@@ -110,31 +110,31 @@
                     <td class="numero">{{ resumen.aporte_patronal | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(+) SIS (Prima)</td>
+                    <td>(+)Seguro Invalidez y Sob (SIS)</td>
                     <td class="numero">{{ resumen.sis | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(+) Seguro Cesantía Patronal</td>
+                    <td>(+) Seguro Cesantía</td>
                     <td class="numero">{{ resumen.seguro_cesantia_patronal | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(+) Capitalización Individual (SIS)</td>
+                    <td>(+) 0,1 Capitalización Individual</td>
                     <td class="numero">{{ resumen.capitalizacion_individual | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(+) Expectativa de Vida (SIS)</td>
+                    <td>(+) 0,9 Expectativa de Vida</td>
                     <td class="numero">{{ resumen.expectativa_vida | format_numero }}</td>
                 </tr>
                 <tr class="total">
-                    <td>Sub-Total Descuentos</td>
+                    <td>Sub Total Descuentos</td>
                     <td class="numero">{{ resumen.sub_total_desc_pie | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(-) Aportes Conductor</td>
+                    <td>Aportes Conductor</td>
                     <td class="numero">{{ resumen.aportes_conductor | format_numero }}</td>
                 </tr>
                 <tr>
-                    <td>(+) Saldos Positivos</td>
+                    <td>Saldos Positivo(s) Conductor(es) </td>
                     <td class="numero">{{ resumen.saldos_positivos | format_numero }}</td>
                 </tr>
                 <tr class="total-final">
@@ -152,7 +152,7 @@
                     <td class="numero">{{ resumen.sindicato | format_numero }}</td>
                 </tr>
                 <tr class="total-final">
-                    <td>Total Leyes Sociales (Empleado + Empleador)</td>
+                    <td>Total</td>
                     <td class="numero">{{ resumen.total_leyes_sociales | format_numero }}</td>
                 </tr>
             </tfoot>

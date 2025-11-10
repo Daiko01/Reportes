@@ -16,7 +16,7 @@ import io
 import zipfile  
 # ¡NUEVO! Importar joinedload
 from sqlalchemy.orm import joinedload
-
+from flask_login import login_required
 bp = Blueprint('reportes', __name__)
 
 MESES = [
@@ -41,6 +41,7 @@ def calcular_asignacion_familiar(sueldo_imponible, num_cargas):
 
 # --- (Rutas /generar-reporte-redirect, /masivos, /cargar, /cargar/grid, /editar/grid sin cambios) ---
 @bp.route("/generar-reporte-redirect", methods=["POST"])
+@login_required
 def generar_reporte_redirect():
     if request.method == 'POST':
         empleador_id = request.form.get('empleador_id', type=int)
@@ -52,6 +53,7 @@ def generar_reporte_redirect():
         return redirect(url_for('reportes.generar_reporte_pdf', empleador_id=empleador_id, ano=ano, mes=mes))
     return redirect(url_for('main.index'))
 @bp.route("/masivos", methods=['GET', 'POST'])
+@login_required
 def reportes_masivos():
     if request.method == 'POST':
         mes = request.form.get('mes', type=int)
@@ -69,6 +71,7 @@ def reportes_masivos():
     hoy = datetime.date.today()
     return render_template("reportes_masivos_form.html", meses=MESES, mes_actual=hoy.month, ano_actual=hoy.year)
 @bp.route("/cargar", methods=['GET', 'POST'])
+@login_required
 def cargar_lote_selector():
     if request.method == 'POST':
         empleador_id = request.form.get('empleador_id', type=int)
@@ -91,6 +94,7 @@ def cargar_lote_selector():
     hoy = datetime.date.today()
     return render_template("cargar_lote_selector.html", empleadores=empleadores, meses=MESES, mes_actual=hoy.month, ano_actual=hoy.year)
 @bp.route("/cargar/grid/<int:empleador_id>/<int:mes>/<int:ano>")
+@login_required
 def cargar_lote_grid(empleador_id, mes, ano):
     empleador = db.get_or_404(Empleador, empleador_id)
     mes_ant, ano_ant = get_mes_anterior(mes, ano)
@@ -105,6 +109,7 @@ def cargar_lote_grid(empleador_id, mes, ano):
         mes_anterior=f"{mes_ant}/{ano_ant}"
     )
 @bp.route("/editar/grid/<int:empleador_id>/<int:mes>/<int:ano>")
+@login_required
 def editar_lote_grid(empleador_id, mes, ano):
     if check_periodo_cerrado(empleador_id, mes, ano):
         flash(f'Error: El período {mes}/{ano} está CERRADO.', 'error')
@@ -176,6 +181,7 @@ def guardar_logica_planilla(empleador_id, mes, ano):
     db.session.add(resumen)
     return len(nuevos_registros) 
 @bp.route("/guardar-lote", methods=['POST'])
+@login_required
 def guardar_lote():
     empleador_id = request.form.get('empleador_id', type=int)
     mes = request.form.get('mes', type=int)
@@ -190,6 +196,7 @@ def guardar_lote():
     flash(f'¡Éxito! Se guardaron {num_registros} registros y el resumen para {mes}/{ano}.', 'success')
     return redirect(url_for('reportes.cargar_lote_selector'))
 @bp.route("/actualizar-lote", methods=['POST'])
+@login_required
 def actualizar_lote():
     empleador_id = request.form.get('empleador_id', type=int)
     mes = request.form.get('mes', type=int)
@@ -245,7 +252,7 @@ def _generar_pdf_bytes(empleador_id, ano, mes):
         r.sueldo_imponible for r in registros 
         if r.trabajador.estado_previsional != 'Pensionado'
     )
-    TASA_SIS_PRIMA = 0.01018; TASA_CAP_IND = 0.001; TASA_EXP_VIDA = 0.009
+    TASA_SIS_PRIMA = 0.0188; TASA_CAP_IND = 0.001; TASA_EXP_VIDA = 0.009
     tasa_mutual_actual = empleador.tasa_mutual_decimal
     calc_aporte_patronal = math.floor(total_imponible * tasa_mutual_actual)
     total_imponible_fijo = sum(r.sueldo_imponible for r in registros if r.tipo_contrato == 'Fijo')
@@ -313,6 +320,7 @@ def _generar_pdf_bytes(empleador_id, ano, mes):
 
 # --- (Ruta /pdf/<id> y /masivos/descargar-lote sin cambios) ---
 @bp.route("/pdf/<int:empleador_id>/<int:ano>/<int:mes>")
+@login_required
 def generar_reporte_pdf(empleador_id, ano, mes):
     pdf_bytes, empleador = _generar_pdf_bytes(empleador_id, ano, mes)
     if not pdf_bytes:
@@ -323,6 +331,7 @@ def generar_reporte_pdf(empleador_id, ano, mes):
     response.headers['Content-Disposition'] = f'inline; filename=reporte_{ano}_{mes}.pdf'
     return response
 @bp.route("/masivos/descargar-lote", methods=["POST"])
+@login_required
 def descargar_reportes_masivos_zip():
     try:
         mes = request.form.get('mes', type=int)

@@ -9,19 +9,11 @@ body {
     background-color: #f8f9fa;
     /* Fondo gris muy suave */
     color: #333;
+    overflow-x: hidden;
+    /* Evita scroll horizontal por el menú */
 }
 
-/* --- 2. Barra de Navegación --- */
-.navbar {
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
-}
-
-.navbar-brand {
-    font-weight: 700;
-    font-size: 1.25rem;
-}
-
-/* --- 3. El Componente "Tarjeta" (Card) --- */
+/* --- 2. El Componente "Tarjeta" (Card) --- */
 .card {
     border: none;
     /* Quitamos el borde feo */
@@ -32,7 +24,7 @@ body {
     margin-bottom: 1.5rem;
 }
 
-/* --- 4. Contenedor de Cabecera (Títulos de Página) --- */
+/* --- 3. Contenedor de Cabecera (Títulos de Página) --- */
 .header-container {
     display: flex;
     justify-content: space-between;
@@ -52,7 +44,7 @@ body {
     color: var(--primary);
 }
 
-/* --- 5. Envoltura de Formularios (¡Clave!) --- */
+/* --- 4. Envoltura de Formularios (¡Clave!) --- */
 .form-container-wrapper {
     max-width: 800px;
     /* Ancho máximo para formularios */
@@ -60,7 +52,7 @@ body {
     /* Centrar el formulario en la página */
 }
 
-/* --- 6. Tarjetas de KPI (Dashboard) --- */
+/* --- 5. Tarjetas de KPI (Dashboard) --- */
 .kpi-card {
     background: #fff;
     border-radius: 8px;
@@ -70,7 +62,6 @@ body {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
     border-left: 5px solid var(--primary);
     margin-bottom: 1rem;
-    /* Añadido para espacio en móviles */
 }
 
 .kpi-card .kpi-icon {
@@ -94,11 +85,7 @@ body {
     text-transform: uppercase;
 }
 
-/* =========================================== */
-/* === ¡ESTILOS ACTUALIZADOS Y NUEVOS! === */
-/* =========================================== */
-
-/* --- 7. Tarjetas de Acceso Rápido (Dashboard) --- */
+/* --- 6. Tarjetas de Acceso Rápido (Dashboard) --- */
 a.action-card-link {
     text-decoration: none;
     color: inherit;
@@ -109,6 +96,8 @@ a.action-card-link {
     padding: 2rem 1.5rem;
     transition: all 0.3s ease;
     background-color: #fff;
+    height: 100%;
+    /* Asegura que todas las tarjetas tengan la misma altura */
 }
 
 .action-card:hover {
@@ -132,14 +121,13 @@ a.action-card-link {
     font-size: 0.9rem;
 }
 
-/* --- 8. Formularios Selectores (Carga Lote, Reporte Masivo) --- */
+/* --- 7. Formularios Selectores (Carga Lote, Reporte Masivo) --- */
 .form-selector-wrapper {
     max-width: 600px;
-    /* Más angosto que el form de edición */
     margin: 0 auto;
 }
 
-/* --- 9. Resultados de Reportes Masivos --- */
+/* --- 8. Resultados de Reportes Masivos --- */
 .report-result-list .list-group-item {
     border: none;
     border-bottom: 1px solid #f0f0f0;
@@ -160,13 +148,11 @@ a.action-card-link {
     font-size: 0.9rem;
 }
 
-/* Estilo para el checkbox de selección */
 .report-result-list .custom-control-label {
     width: 100%;
-    /* Permite hacer clic en toda la fila */
 }
 
-/* --- 10. Cuadrícula (Grid) de Carga de Planillas --- */
+/* --- 9. Cuadrícula (Grid) de Carga de Planillas --- */
 .planilla-grid-container {
     max-height: 60vh;
     overflow-y: auto;
@@ -210,18 +196,197 @@ a.action-card-link {
     text-align: right;
 }
 
-/* --- 11. Estilos para Toggle Switch --- */
+/* --- 10. Estilos para Toggle Switch --- */
 .planilla-grid-table .custom-switch {
     padding-left: 2.25rem;
     margin-top: 5px;
-    /* Centrado vertical simple */
     min-height: auto;
 }
 
 .form-container .custom-switch {
     padding-top: 5px;
     padding-left: 2.5rem;
-    /* Espacio estándar de formulario */
     min-height: 1.5rem;
-    /* Altura estándar */
+}
+
+
+/* =========================================== */
+/* === ¡NUEVOS ESTILOS PARA SIDEBAR! === */
+/* =========================================== */
+:root {
+    --sidebar-width: 250px;
+}
+
+#wrapper {
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+}
+
+/* --- Estilos del Sidebar --- */
+#sidebar-wrapper {
+    min-height: 100vh;
+    width: var(--sidebar-width);
+    /*margin-left: -1 * var(--sidebar-width);*/
+    transition: margin .25s ease-out;
+    background-color: #343a40;
+    /* bg-dark */
+    z-index: 1000;
+}
+
+#sidebar-wrapper .sidebar-heading {
+    padding: 1rem 1.25rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#sidebar-wrapper .sidebar-heading .fa-file-invoice-dollar {
+    color: var(--primary);
+}
+
+#sidebar-wrapper .list-group-item {
+    border: none;
+    padding: 0.75rem 1.25rem;
+    color: rgba(255, 255, 255, 0.7);
+    border-left: 3px solid transparent;
+}
+
+#sidebar-wrapper .list-group-item i {
+    width: 30px;
+    text-align: center;
+    margin-right: 5px;
+}
+
+#sidebar-wrapper .list-group-item:hover,
+#sidebar-wrapper .list-group-item:focus {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--primary);
+}
+
+#sidebar-wrapper .submenu-item {
+    padding-left: 2.5rem;
+    /* Indentación */
+    font-size: 0.9rem;
+}
+
+
+/* --- Estilos del Contenido Principal --- */
+#page-content-wrapper {
+    min-width: 100vw;
+    flex-grow: 1;
+}
+
+/* --- Estado Colapsado / Toggled --- */
+#wrapper.toggled #sidebar-wrapper {
+    margin-left: 0;
+}
+
+#wrapper.toggled #page-content-wrapper {
+    min-width: 0;
+    width: 100%;
+}
+
+/* En pantallas grandes (desktop), el menú está visible por defecto */
+@media (min-width: 992px) {
+    #sidebar-wrapper {
+        margin-left: 0;
+    }
+
+    #page-content-wrapper {
+        min-width: 0;
+        width: 100%;
+        /*margin-left: var(--sidebar-width);*/
+    }
+
+    /* Cuando está colapsado en desktop */
+    #wrapper.toggled #sidebar-wrapper {
+        /*margin-left: -1 * var(--sidebar-width);*/
+    }
+
+    #wrapper.toggled #page-content-wrapper {
+        margin-left: 0;
+    }
+
+    /* Ocultar el texto del menú cuando está colapsado */
+    #wrapper.toggled #sidebar-wrapper .sidebar-heading span,
+    #wrapper.toggled #sidebar-wrapper .list-group-item span,
+    #wrapper.toggled #sidebar-wrapper .list-group-item .fa-chevron-down {
+        display: none;
+    }
+
+    #wrapper.toggled #sidebar-wrapper {
+        width: 70px;
+        /* Ancho del menú colapsado */
+    }
+
+    #wrapper.toggled #page-content-wrapper {
+        margin-left: 70px;
+    }
+
+    /* Re-colapsar en desktop */
+    #wrapper.toggled #sidebar-wrapper {
+        margin-left: 0;
+    }
+
+    #wrapper #page-content-wrapper {
+        /* margin-left: var(--sidebar-width);*/
+    }
+
+    #wrapper.toggled #sidebar-wrapper {
+        width: 70px;
+        margin-left: 0;
+    }
+
+    #wrapper.toggled #page-content-wrapper {
+        margin-left: 70px;
+    }
+
+    #wrapper.toggled #sidebar-wrapper .sidebar-heading {
+        padding: 1rem 0;
+        text-align: center;
+    }
+
+    #wrapper.toggled #sidebar-wrapper .list-group-item {
+        text-align: center;
+        padding: 0.75rem 0.5rem;
+    }
+
+    #wrapper.toggled #sidebar-wrapper .list-group-item i {
+        margin: 0;
+    }
+
+    /* Ocultar el botón de toggle en pantallas grandes */
+    #menu-toggle {
+        display: block;
+    }
+}
+
+/* En pantallas pequeñas (móvil), el menú está oculto por defecto */
+@media (max-width: 991.98px) {
+    #sidebar-wrapper {
+        margin-left: -1 * var(--sidebar-width);
+    }
+
+    #page-content-wrapper {
+        min-width: 100vw;
+        margin-left: 0;
+    }
+
+    #wrapper.toggled #sidebar-wrapper {
+        margin-left: 0;
+    }
+
+    #wrapper.toggled #page-content-wrapper {
+        margin-left: var(--sidebar-width);
+        overflow: hidden;
+        /* Evita scroll raro en móvil */
+    }
+
+    /* Mostrar el botón de toggle en pantallas pequeñas */
+    #menu-toggle {
+        display: block;
+    }
 }

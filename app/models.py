@@ -1,5 +1,6 @@
 # app/models.py
-from .extensions import db
+from .extensions import db, bcrypt # <-- ¡MODIFICADO! Importamos bcrypt
+from flask_login import UserMixin # <-- ¡NUEVO!
 
 # --- TABLAS MAESTRAS (Caja y Mutual) ---
 
@@ -129,3 +130,34 @@ class CierreMensual(db.Model):
     empleador_id = db.Column(db.Integer, db.ForeignKey('empleador.id'), nullable=False)
     empleador = db.relationship('Empleador')
     __table_args__ = (db.UniqueConstraint('empleador_id', 'mes', 'ano', name='uq_cierre_periodo'),)
+
+    # ===========================================
+    # === USUARIO ===
+    # ===========================================
+class User(db.Model, UserMixin):
+    """
+    Modelo de Usuario para el login.
+    El username AHORA es el RUT (sin formato).
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    # El username será el RUT (ej: 12345678-9)
+    username = db.Column(db.String(12), unique=True, nullable=False)
+    nombre_completo = db.Column(db.String(150), nullable=True)
+    email = db.Column(db.String(150), unique=True, nullable=True)
+    password_hash = db.Column(db.String(128), nullable=False)
+    # Roles: 'admin', 'contador', 'user'
+    role = db.Column(db.String(50), nullable=False, default='user')
+    # --- ¡NUEVO CAMPO! ---
+    # Esto es usado por Flask-Login para deshabilitar cuentas
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    def set_password(self, password):
+        """Genera un hash seguro para la contraseña y la guarda."""
+        self.password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
+
+    def check_password(self, password):
+        """Verifica si la contraseña ingresada coincide con el hash."""
+        return bcrypt.check_password_hash(self.password_hash, password)
+
+    def __repr__(self):
+        return f'<User {self.username}>'

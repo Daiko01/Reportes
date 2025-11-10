@@ -7,6 +7,7 @@ from app.models import (
 )
 from app.utils import validar_rut # <-- ¡NUEVA IMPORTACIÓN!
 import datetime
+from flask_login import login_required
 
 bp = Blueprint('gestion', __name__)
 
@@ -25,11 +26,13 @@ def check_periodo_cerrado(empleador_id, mes, ano):
 # --- RUTAS: Gestión de Trabajadores (¡MODIFICADAS!) ---
 
 @bp.route("/trabajadores")
+@login_required
 def gestionar_trabajadores():
     trabajadores = Trabajador.query.options(db.joinedload(Trabajador.sindicato)).order_by(Trabajador.nombre).all()
     return render_template("gestionar_trabajadores.html", trabajadores=trabajadores)
 
 @bp.route("/trabajadores/nuevo", methods=['GET', 'POST'])
+@login_required
 def nuevo_trabajador():
     if request.method == 'POST':
         rut_raw = request.form.get('rut') # Obtenemos el RUT "sucio"
@@ -83,6 +86,7 @@ def nuevo_trabajador():
     return render_template("form_trabajador.html", trabajador=None, afps=afps, sindicatos=sindicatos, titulo="Nuevo Trabajador")
 
 @bp.route("/trabajadores/<int:id>/editar", methods=['GET', 'POST'])
+@login_required
 def editar_trabajador(id):
     # (La edición no permite cambiar el RUT, así que la lógica de validación no es necesaria aquí)
     trabajador = db.get_or_404(Trabajador, id)
@@ -108,6 +112,7 @@ def editar_trabajador(id):
 
 # --- (eliminar_trabajador sin cambios) ---
 @bp.route("/trabajadores/<int:id>/eliminar", methods=['POST'])
+@login_required
 def eliminar_trabajador(id):
     trabajador = db.get_or_404(Trabajador, id)
     if PlanillaMensual.query.filter_by(trabajador_id=id).count() > 0:
@@ -120,6 +125,7 @@ def eliminar_trabajador(id):
 # --- RUTAS: Gestión de Empleadores (¡MODIFICADAS!) ---
 
 @bp.route("/empleadores")
+@login_required
 def gestionar_empleadores():
     empleadores = Empleador.query.options(
         db.joinedload(Empleador.caja_compensacion), 
@@ -128,6 +134,7 @@ def gestionar_empleadores():
     return render_template("gestionar_empleadores.html", empleadores=empleadores)
 
 @bp.route("/empleadores/nuevo", methods=['GET', 'POST'])
+@login_required
 def nuevo_empleador():
     if request.method == 'POST':
         rut_raw = request.form.get('rut') # Obtenemos el RUT "sucio"
@@ -188,6 +195,7 @@ def nuevo_empleador():
     return render_template("form_empleador.html", empleador=None, empleador_data=empleador_default, titulo="Nuevo Empleador", cajas=cajas, mutuales=mutuales)
 
 @bp.route("/empleadores/<int:id>/editar", methods=['GET', 'POST'])
+@login_required
 def editar_empleador(id):
     # (La edición no permite cambiar el RUT, así que la lógica de validación no es necesaria aquí)
     empleador = db.get_or_404(Empleador, id)
@@ -223,6 +231,7 @@ def editar_empleador(id):
 
 # --- (Resto de las rutas: eliminar_empleador, cierre_mes, etc. sin cambios) ---
 @bp.route("/empleadores/<int:id>/eliminar", methods=['POST'])
+@login_required
 def eliminar_empleador(id):
     empleador = db.get_or_404(Empleador, id)
     if PlanillaMensual.query.filter_by(empleador_id=id).count() > 0:
@@ -232,6 +241,7 @@ def eliminar_empleador(id):
         flash(f'¡Empleador {empleador.nombre} eliminado con éxito!', 'success')
     return redirect(url_for('gestion.gestionar_empleadores'))
 @bp.route("/cierre-mes")
+@login_required
 def pagina_cierre_mes():
     periodos = ReporteResumen.query.order_by(ReporteResumen.ano.desc(), ReporteResumen.mes.desc(), ReporteResumen.empleador_id).all()
     lista_de_periodos = []
@@ -241,6 +251,7 @@ def pagina_cierre_mes():
         lista_de_periodos.append(resumen)
     return render_template("cierre_mes.html", periodos=lista_de_periodos, meses=dict(MESES))
 @bp.route("/cerrar-mes", methods=['POST'])
+@login_required
 def cerrar_mes():
     empleador_id = request.form.get('empleador_id', type=int)
     mes = request.form.get('mes', type=int)
@@ -258,6 +269,7 @@ def cerrar_mes():
     flash(f'¡Período {mes}/{ano} CERRADO exitosamente!', 'success')
     return redirect(url_for('gestion.pagina_cierre_mes'))
 @bp.route("/reabrir-mes", methods=['POST'])
+@login_required
 def reabrir_mes():
     cierre_id = request.form.get('cierre_id', type=int)
     cierre = db.get_or_404(CierreMensual, cierre_id)
@@ -266,6 +278,7 @@ def reabrir_mes():
     flash(f'¡Período {cierre.mes}/{cierre.ano} RE-ABIERTO exitosamente!', 'warning')
     return redirect(url_for('gestion.pagina_cierre_mes'))
 @bp.route("/eliminar-periodo", methods=['POST'])
+@login_required
 def eliminar_periodo():
     empleador_id = request.form.get('empleador_id', type=int)
     mes = request.form.get('mes', type=int)

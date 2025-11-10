@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <title>{{ titulo }}</title>
+
+    <style>
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            /* Mismo fondo gris que el resto de la app */
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            padding: 2rem;
+        }
+
+        .login-title {
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+
+        .login-title .fa-file-invoice-dollar {
+            color: var(--primary);
+        }
+
+        .form-control {
+            height: 44px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h3 class="login-title">
+                <i class="fas fa-file-invoice-dollar"></i> Nuevo Sistema Reportes
+            </h3>
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                {{ form.hidden_tag() }} <div class="form-group">
+                    {{ form.username.label(class="font-weight-bold") }}
+                    {{ form.username(class="form-control", placeholder="Ej: admin") }}
+                    {% for error in form.username.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    {{ form.password.label(class="font-weight-bold") }}
+                    {{ form.password(class="form-control", placeholder="Contraseña") }}
+                    {% for error in form.password.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group d-flex justify-content-between align-items-center">
+                    <div class="custom-control custom-checkbox">
+                        {{ form.remember_me(class="custom-control-input") }}
+                        {{ form.remember_me.label(class="custom-control-label") }}
+                    </div>
+                </div>
+
+                {{ form.submit(class="btn btn-primary btn-block btn-lg mt-3") }}
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <script>
+        $(document).ready(function () {
+            var icon = 'info';
+            var isToast = false; // Siempre modal en la página de login
+
+            if ('{{ category }}' === 'success') { icon = 'success'; isToast = true; }
+            if ('{{ category }}' === 'warning') { icon = 'warning'; }
+            if ('{{ category }}' === 'error') { icon = 'error'; }
+
+            if (isToast) {
+                Swal.fire({
+                    title: '{{ message }}', icon: icon, timer: 4000,
+                    timerProgressBar: true, toast: true, position: 'top-end',
+                    showConfirmButton: false
+                });
+            } else {
+                Swal.fire({
+                    title: '{{ category|capitalize }}', text: '{{ message }}',
+                    icon: icon, confirmButtonColor: '#007bff'
+                });
+            }
+        });
+    </script>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+</body>
+
+</html>
