@@ -1,0 +1,159 @@
+@page {
+    size: A4 landscape;
+    margin: 1.5cm;
+    /* Márgenes de página estándar */
+}
+
+body {
+    font-family: 'Helvetica', 'Arial', sans-serif;
+    font-size: 7.5pt;
+    color: #333;
+    /* YA NO HAY PADDING-TOP NI PADDING-BOTTOM */
+}
+
+/* ============================================== */
+/* HEADER (ESTÁTICO)                  */
+/* ============================================== */
+header {
+    /* YA NO ES FIJO */
+    display: flex;
+    justify-content: flex-end;
+    /* Solo alinea la info-header a la derecha */
+    border-bottom: 2px solid #000;
+    padding-bottom: 5px;
+    margin-bottom: 10px;
+}
+
+.info-header {
+    text-align: right;
+    font-size: 10pt;
+}
+
+/* ============================================== */
+/* TÍTULO (ESTÁTICO)                   */
+/* ============================================== */
+h3 {
+    text-align: center;
+    font-size: 14pt;
+    margin-top: 0;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+/* ============================================== */
+/* TABLA DE TRABAJADORES (FLUIDA)       */
+/* ============================================== */
+main {
+    /* El main es el contenedor principal ahora */
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    page-break-inside: auto;
+    /* La tabla SÍ se puede partir */
+}
+
+tr {
+    page-break-inside: avoid;
+    /* Pero una fila NO */
+}
+
+th,
+td {
+    border: 1px solid #ccc;
+    padding: 3px;
+    /* Mantenemos el padding compacto */
+    text-align: left;
+}
+
+thead {
+    background-color: #f2f2f2;
+    display: table-header-group;
+    /* Repetir encabezado en cada página */
+}
+
+th {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+tfoot {
+    /* ¡IMPORTANTE! Vaciamos esta regla */
+    /* Ya no forzamos 'table-footer-group' */
+}
+
+tfoot .total-row td {
+    background-color: #e9e9e9;
+    border-top: 2px solid #333;
+    font-size: 8pt;
+}
+
+td {
+    font-size: 7.5pt;
+}
+
+td.num {
+    text-align: right;
+}
+
+.bold {
+    font-weight: bold;
+}
+
+/* ============================================== */
+/* RESUMEN FINAL (ESTÁTICO)             */
+/* ============================================== */
+table.layout-resumen {
+    width: 100%;
+    border: none;
+    border-collapse: collapse;
+    margin-top: 10px;
+    page-break-inside: avoid;
+    /* No partir este bloque */
+}
+
+td.columna-resumen {
+    width: 33.33%;
+    vertical-align: top;
+    padding: 0 10px;
+    border: none;
+}
+
+table.resumen-final {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+table.resumen-final td {
+    border: none;
+    padding: 2px 4px;
+    font-size: 8pt;
+}
+
+.total-line {
+    border-top: 1px solid #333;
+}
+
+.total-line-double {
+    border-top: 3px double #333;
+}
+
+/* ============================================== */
+/* FOOTER (ESTÁTICO)                    */
+/* ============================================== */
+footer {
+    /* YA NO ES FIJO */
+    text-align: center;
+    color: #888;
+    font-size: 8pt;
+    margin-top: 20px;
+    page-break-inside: avoid;
+    /* No partir el footer */
+}
+
+.page-footer-text {
+    /* Ya no necesita posicionamiento */
+}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h4 class="my-0 fw-normal">{{ titulo }}</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre Completo:</label>
+                        <input type="text" id="nombre" name="nombre" class="form-control"
+                            value="{{ trabajador.nombre if trabajador }}" {% if trabajador %}readonly{% endif %}
+                            required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="rut" class="form-label">RUT:</label>
+                        <input type="text" id="rut" name="rut" class="form-control"
+                            value="{{ trabajador.rut if trabajador }}" pattern="^[0-9]{1,8}-[0-9kK]{1}$"
+                            title="El RUT debe tener formato XXXXXXXX-Y (ej. 12345678-9)" maxlength="10"
+                            oninput="formatearRUT(this)" {% if trabajador %}readonly{% endif %} required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="estado_previsional" class="form-label">Estado Previsional:</label>
+                        <select id="estado_previsional" name="estado_previsional" class="form-select"
+                            onchange="actualizarEstadoAFP()">
+                            <option value="Activo" {% if trabajador and trabajador.estado_previsional=='Activo'
+                                %}selected{% endif %}>Activo</option>
+                            <option value="Pensionado" {% if trabajador and trabajador.estado_previsional=='Pensionado'
+                                %}selected{% endif %}>Pensionado</option>
+                            <option value="Inactivo" {% if trabajador and trabajador.estado_previsional=='Inactivo'
+                                %}selected{% endif %}>Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="afp_id" class="form-label">AFP:</label>
+                        <select id="afp_id" name="afp_id" class="form-select">
+                            <option value="">-- Sin AFP (Ej. Pensionado) --</option>
+                            {% for afp in afps %}
+                            <option value="{{ afp.id }}" {% if trabajador and trabajador.afp_id==afp.id %}selected{%
+                                endif %}>
+                                {{ afp.nombre }} ({{ (afp.comision_decimal * 100)|round(2) }}%)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="sindicato_id" class="form-label">Sindicato:</label>
+                        <select id="sindicato_id" name="sindicato_id" class="form-select">
+                            <option value="0">-- Sin Sindicato --</option>
+                            {% for s in sindicatos %}
+                            <option value="{{ s.id }}" {% if trabajador and trabajador.sindicato_id==s.id %}selected{%
+                                endif %}>
+                                {{ s.nombre }} ({{ s.descuento | format_numero }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="tiene_cargas" name="tiene_cargas" {% if
+                            trabajador and trabajador.tiene_cargas %}checked{% endif %}
+                            onchange="actualizarNumCargas()">
+                        <label class="form-check-label" for="tiene_cargas">
+                            ¿Tiene Cargas Familiares?
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3" id="div-numero-cargas">
+                        <label for="numero_cargas" class="form-label">Cantidad de Cargas:</label>
+                        <input type="number" id="numero_cargas" name="numero_cargas" class="form-control"
+                            value="{{ trabajador.numero_cargas if trabajador else 0 }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
+                <a href="{{ url_for('gestion.gestionar_trabajadores') }}"
+                    class="btn btn-secondary btn-lg ms-2">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // --- Lógica para AFP y Cargas (Combinada) ---
+    const estadoSelect = document.getElementById('estado_previsional');
+    const afpSelect = document.getElementById('afp_id');
+    const cargasCheckbox = document.getElementById('tiene_cargas');
+    const cargasDiv = document.getElementById('div-numero-cargas');
+    const cargasInput = document.getElementById('numero_cargas');
+
+    function actualizarEstadoAFP() {
+        if (estadoSelect.value === 'Pensionado') {
+            afpSelect.disabled = true;
+            afpSelect.value = '';
+            afpSelect.classList.add('bg-light');
+        } else {
+            afpSelect.disabled = false;
+            afpSelect.classList.remove('bg-light');
+        }
+    }
+
+    function actualizarNumCargas() {
+        if (cargasCheckbox.checked) {
+            cargasDiv.style.display = 'block';
+        } else {
+            cargasDiv.style.display = 'none';
+            cargasInput.value = 0;
+        }
+    }
+
+    // Ejecutar ambas funciones cuando carga la página
+    document.addEventListener('DOMContentLoaded', function () {
+        actualizarEstadoAFP();
+        actualizarNumCargas(); // <-- Nueva llamada
+    });
+</script>
+{% endblock %}

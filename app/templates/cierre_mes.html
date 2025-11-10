@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Gestión de Cierre Mensual{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Gestión de Cierre Mensual</h1>
+</div>
+
+<p class="lead">
+    Aquí puede "Cerrar" un período para bloquearlo o "Re-abrir" un período para corregirlo.
+</p>
+
+<div class="card shadow-sm">
+    <div class="table-responsive p-3">
+        <table class="table table-striped table-hover align-middle mb-0" id="tabla-gestion-cierre">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Empleador</th>
+                    <th scope="col">Período</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resumen in periodos %}
+                <tr>
+                    <td>{{ resumen.empleador.nombre }}</td>
+                    <td>{{ dict(meses).get(resumen.mes) }} / {{ resumen.ano }}</td>
+                    <td>
+                        {% if resumen.cierre and resumen.cierre.esta_cerrado %}
+                        <span class="badge bg-danger">Cerrado</span>
+                        {% else %}
+                        <span class="badge bg-success">Abierto</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if resumen.cierre and resumen.cierre.esta_cerrado %}
+                        <form method="POST" action="{{ url_for('gestion.reabrir_mes') }}"
+                            style="display: inline-block;">
+                            <input type="hidden" name="cierre_id" value="{{ resumen.cierre.id }}">
+                            <button type="submit" class="btn btn-warning btn-sm"
+                                onclick="return confirm('¿Está seguro de RE-ABRIR el período {{ resumen.mes }}/{{ resumen.ano }}? Podrá volver a editarlo.');">
+                                Re-abrir Mes
+                            </button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('gestion.cerrar_mes') }}"
+                            style="display: inline-block; margin-right: 5px;">
+                            <input type="hidden" name="empleador_id" value="{{ resumen.empleador.id }}">
+                            <input type="hidden" name="mes" value="{{ resumen.mes }}">
+                            <input type="hidden" name="ano" value="{{ resumen.ano }}">
+                            <input type="hidden" name="cierre_id"
+                                value="{{ resumen.cierre.id if resumen.cierre else 'None' }}">
+                            <button type="submit" class="btn btn-danger btn-sm"
+                                onclick="return confirm('¡ADVERTENCIA! ¿Está seguro de CERRAR el período {{ resumen.mes }}/{{ resumen.ano }}? Ya no podrá editarlo.');">
+                                Cerrar Mes
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{{ url_for('gestion.eliminar_periodo') }}"
+                            style="display: inline-block;" class="form-eliminar">
+                            <input type="hidden" name="empleador_id" value="{{ resumen.empleador.id }}">
+                            <input type="hidden" name="mes" value="{{ resumen.mes }}">
+                            <input type="hidden" name="ano" value="{{ resumen.ano }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm btn-eliminar"
+                                data-confirm-msg="¡PELIGRO! ¿Está seguro de ELIMINAR PERMANENTEMENTE todos los datos para {{ resumen.mes }}/{{ resumen.ano }}? Esta acción no se puede deshacer.">
+                                Eliminar
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(document).ready(function () {
+        $('#tabla-gestion-cierre').DataTable({
+            "language": {
+                "url": "https://cdn.datatables.net/plug-ins/2.0.8/i18n/es-ES.json",
+                "emptyTable": "No se han cargado planillas para ningún período."
+            }
+        });
+    });
+</script>
+{% endblock %}

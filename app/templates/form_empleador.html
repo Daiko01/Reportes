@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h4 class="my-0 fw-normal">{{ titulo }}</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="nombre" class="form-label">Nombre Empleador:</label>
+                    <input type="text" id="nombre" name="nombre" class="form-control"
+                        value="{{ empleador.nombre if empleador }}" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="rut" class="form-label">RUT:</label>
+                    <input type="text" id="rut" name="rut" class="form-control" value="{{ empleador.rut if empleador }}"
+                        pattern="^[0-9]{1,8}-[0-9kK]{1}$" title="El RUT debe tener formato XXXXXXXX-Y (ej. 12345678-9)"
+                        maxlength="10" oninput="formatearRUT(this)" required>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
+                <a href="{{ url_for('gestion.gestionar_empleadores') }}"
+                    class="btn btn-secondary btn-lg ms-2">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

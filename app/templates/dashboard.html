@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h1 class="h3 mb-0">Dashboard</h1>
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-3">
+                {% if periodo_label %}
+                <span class="badge text-bg-light border">Período mostrado: {{ periodo_label }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm">Actualizar</a>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Total Imponible (Mes Actual)</div>
+                    <div class="display-6 fw-semibold mt-1">
+                        $ {{ "{:,.0f}".format(total_imponible_mes or 0) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">N° de Trabajadores Activos</div>
+                    <div class="display-6 fw-semibold mt-1">
+                        {{ n_trab_activos or 0 }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small">Próximo Cierre de Mes</div>
+                    <div class="display-6 fw-semibold mt-1">
+                        {{ proximo_cierre.strftime('%d-%m-%Y') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acceso rápido -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <a href="{{ url_for('cargar_lote_selector') }}" class="btn btn-primary w-100 py-3">Cargar Planilla</a>
+        </div>
+        <div class="col-12 col-md-4">
+            <a href="{{ url_for('gestionar_trabajadores') }}" class="btn btn-outline-primary w-100 py-3">Gestionar
+                Trabajadores</a>
+        </div>
+        <div class="col-12 col-md-4">
+            <a href="{{ url_for('reportes_masivos') }}" class="btn btn-secondary w-100 py-3">Generar Reporte PDF</a>
+        </div>
+    </div>
+
+    <!-- Gráfico -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <strong>Total Imponible (últimos 6 meses)</strong>
+        </div>
+        <div class="card-body">
+            <canvas id="barChart" height="110"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    (function () {
+        const labels = {{ labels| tojson
+    }};
+    const data = {{ serie_total| tojson }};
+    const ctx = document.getElementById('barChart').getContext('2d');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Total',
+                data,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: (ctx) => ' $ ' + (ctx.parsed.y || 0).toLocaleString()
+                    }
+                }
+            }
+        }
+    });
+}) ();
+</script>
+{% endblock %}

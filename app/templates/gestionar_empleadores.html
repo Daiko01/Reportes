@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Gestionar Empleadores{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Maestro de Empleadores</h1>
+    <a href="{{ url_for('gestion.nuevo_empleador') }}" class="btn btn-success btn-lg">
+        + Agregar Nuevo Empleador
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive p-3">
+        <table class="table table-striped table-hover align-middle mb-0" id="tabla-gestion-empleadores">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">RUT</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in empleadores %}
+                <tr>
+                    <td>{{ emp.nombre }}</td>
+                    <td>{{ emp.rut | format_rut }}</td>
+                    <td>
+                        <a href="{{ url_for('gestion.editar_empleador', id=emp.id) }}"
+                            class="btn btn-outline-primary btn-sm">Editar</a>
+
+                        <form method="POST" action="{{ url_for('gestion.eliminar_empleador', id=emp.id) }}"
+                            style="display: inline-block;" class="form-eliminar">
+                            <button type="submit" class="btn btn-outline-danger btn-sm btn-eliminar"
+                                data-confirm-msg="¿Estás seguro de que quieres eliminar a {{ emp.nombre }}?">
+                                Eliminar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(document).ready(function () {
+        $('#tabla-gestion-empleadores').DataTable({
+            "language": {
+                "url": "https://cdn.datatables.net/plug-ins/2.0.8/i18n/es-ES.json",
+                "emptyTable": "No hay empleadores registrados."
+            }
+        });
+    });
+</script>
+{% endblock %}
