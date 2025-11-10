@@ -1,146 +1,163 @@
 {% extends "base.html" %}
+
 {% block title %}{{ titulo }}{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm mb-4">
-    <div class="card-header">
-        <h4 class="my-0 fw-normal">{{ titulo }}</h4>
-    </div>
-    <div class="card-body">
+<div class="header-container">
+    <h2><i class="fas fa-user-plus icon-header"></i> {{ titulo }}</h2>
+    <a href="{{ url_for('gestion.gestionar_trabajadores') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al Listado
+    </a>
+</div>
+
+<div class="form-container-wrapper">
+    <div class="form-container card p-4">
+
         <form method="POST">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label for="nombre" class="form-label">Nombre Completo:</label>
-                        <input type="text" id="nombre" name="nombre" class="form-control"
-                            value="{{ trabajador.nombre if trabajador }}" {% if trabajador %}readonly{% endif %}
-                            required>
-                    </div>
+
+            <div class="form-row">
+                <div class="form-group col-md-4">
+                    <label for="rut">RUT</label>
+                    <input type="text" class="form-control" id="rut" name="rut"
+                        value="{{ (trabajador.rut | format_rut) if (trabajador and trabajador.id) else request.form.get('rut', '') }}"
+                        placeholder="Ej: 12.345.678-9" maxlength="12" oninput="formatRutOnInput(this)" {% if trabajador
+                        and trabajador.id %}readonly{% endif %} required>
+                    {% if trabajador and trabajador.id %}
+                    <small class="form-text text-muted">El RUT no se puede modificar.</small>
+                    {% endif %}
                 </div>
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label for="rut" class="form-label">RUT:</label>
-                        <input type="text" id="rut" name="rut" class="form-control"
-                            value="{{ trabajador.rut if trabajador }}" pattern="^[0-9]{1,8}-[0-9kK]{1}$"
-                            title="El RUT debe tener formato XXXXXXXX-Y (ej. 12345678-9)" maxlength="10"
-                            oninput="formatearRUT(this)" {% if trabajador %}readonly{% endif %} required>
-                    </div>
+
+                <div class="form-group col-md-8">
+                    <label for="nombre">Nombre Completo</label>
+                    <input type="text" class="form-control" id="nombre" name="nombre"
+                        value="{{ trabajador.nombre if trabajador else '' }}" placeholder="Ej: Juan Antonio Pérez" {% if
+                        trabajador and trabajador.id %}readonly{% endif %} required>
+                    {% if trabajador and trabajador.id %}
+                    <small class="form-text text-muted">El Nombre no se puede modificar.</small>
+                    {% endif %}
                 </div>
             </div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label for="estado_previsional" class="form-label">Estado Previsional:</label>
-                        <select id="estado_previsional" name="estado_previsional" class="form-select"
-                            onchange="actualizarEstadoAFP()">
-                            <option value="Activo" {% if trabajador and trabajador.estado_previsional=='Activo'
-                                %}selected{% endif %}>Activo</option>
-                            <option value="Pensionado" {% if trabajador and trabajador.estado_previsional=='Pensionado'
-                                %}selected{% endif %}>Pensionado</option>
-                            <option value="Inactivo" {% if trabajador and trabajador.estado_previsional=='Inactivo'
-                                %}selected{% endif %}>Inactivo</option>
-                        </select>
-                    </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="estado_previsional">Estado Previsional</label>
+                    <select class="form-control" id="estado_previsional" name="estado_previsional">
+                        <option value="Activo" {% if trabajador and trabajador.estado_previsional=='Activo' %}selected{%
+                            endif %}>Activo</option>
+                        <option value="Pensionado" {% if trabajador and trabajador.estado_previsional=='Pensionado'
+                            %}selected{% endif %}>Pensionado</option>
+                    </select>
                 </div>
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label for="afp_id" class="form-label">AFP:</label>
-                        <select id="afp_id" name="afp_id" class="form-select">
-                            <option value="">-- Sin AFP (Ej. Pensionado) --</option>
-                            {% for afp in afps %}
-                            <option value="{{ afp.id }}" {% if trabajador and trabajador.afp_id==afp.id %}selected{%
-                                endif %}>
-                                {{ afp.nombre }} ({{ (afp.comision_decimal * 100)|round(2) }}%)
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+
+                <div class="form-group col-md-6" id="afp-container">
+                    <label for="afp_id">AFP</label>
+                    <select class="form-control select2-class" id="afp_id" name="afp_id">
+                        <option value="0">Sin AFP (Ej: Pensionado)</option>
+                        {% for afp in afps %}
+                        <option value="{{ afp.id }}" {% if trabajador and trabajador.afp_id==afp.id %}selected{% endif
+                            %}>
+                            {{ afp.nombre }} ({{ (afp.comision_decimal * 100)|round(2) }}%)
+                        </option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
 
-            <hr class="my-4">
-
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="mb-3">
-                        <label for="sindicato_id" class="form-label">Sindicato:</label>
-                        <select id="sindicato_id" name="sindicato_id" class="form-select">
-                            <option value="0">-- Sin Sindicato --</option>
-                            {% for s in sindicatos %}
-                            <option value="{{ s.id }}" {% if trabajador and trabajador.sindicato_id==s.id %}selected{%
-                                endif %}>
-                                {{ s.nombre }} ({{ s.descuento | format_numero }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="sindicato_id">Sindicato</label>
+                    <select class="form-control select2-class" id="sindicato_id" name="sindicato_id">
+                        <option value="0">Sin Sindicato</option>
+                        {% for s in sindicatos %}
+                        <option value="{{ s.id }}" {% if trabajador and trabajador.sindicato_id==s.id %}selected{% endif
+                            %}>
+                            {{ s.nombre }} (${{ s.descuento | format_numero }})
+                        </option>
+                        {% endfor %}
+                    </select>
                 </div>
-            </div>
 
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="tiene_cargas" name="tiene_cargas" {% if
-                            trabajador and trabajador.tiene_cargas %}checked{% endif %}
-                            onchange="actualizarNumCargas()">
-                        <label class="form-check-label" for="tiene_cargas">
-                            ¿Tiene Cargas Familiares?
+                <div class="form-group col-md-3" id="cargas-numero-container" style="display: none;">
+                    <label for="numero_cargas">Nº Cargas</label>
+                    <input type="number" class="form-control" id="numero_cargas" name="numero_cargas"
+                        value="{{ trabajador.numero_cargas if trabajador else 0 }}" min="0" max="20">
+                </div>
+
+                <div class="form-group col-md-3 d-flex align-items-end">
+                    <div class="custom-control custom-switch pb-2">
+                        <input type="checkbox" class="custom-control-input" id="tiene_cargas" name="tiene_cargas" {% if
+                            trabajador and trabajador.tiene_cargas %}checked{% endif %}>
+                        <label class="custom-control-label" for="tiene_cargas">
+                            ¿Tiene Cargas?
                         </label>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="mb-3" id="div-numero-cargas">
-                        <label for="numero_cargas" class="form-label">Cantidad de Cargas:</label>
-                        <input type="number" id="numero_cargas" name="numero_cargas" class="form-control"
-                            value="{{ trabajador.numero_cargas if trabajador else 0 }}">
-                    </div>
-                </div>
             </div>
 
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
-                <a href="{{ url_for('gestion.gestionar_trabajadores') }}"
-                    class="btn btn-secondary btn-lg ms-2">Cancelar</a>
+            <hr>
+
+            <div class="text-right">
+                <a href="{{ url_for('gestion.gestionar_trabajadores') }}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% if trabajador and trabajador.id %}Actualizar Trabajador{% else %}Guardar Trabajador{% endif %}
+                </button>
             </div>
+
         </form>
+
     </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    // --- Lógica para AFP y Cargas (Combinada) ---
-    const estadoSelect = document.getElementById('estado_previsional');
-    const afpSelect = document.getElementById('afp_id');
-    const cargasCheckbox = document.getElementById('tiene_cargas');
-    const cargasDiv = document.getElementById('div-numero-cargas');
-    const cargasInput = document.getElementById('numero_cargas');
+    // Función para formatear el RUT en XX.XXX.XXX-Y
+    function formatRutOnInput(input) {
+        var rut = input.value.replace(/[^0-9kK]/gi, '');
 
-    function actualizarEstadoAFP() {
-        if (estadoSelect.value === 'Pensionado') {
-            afpSelect.disabled = true;
-            afpSelect.value = '';
-            afpSelect.classList.add('bg-light');
+        if (rut.length > 9) {
+            rut = rut.substring(0, 9);
+        }
+
+        var dv = rut.slice(-1).toUpperCase();
+        var body = rut.slice(0, -1);
+
+        var bodyFormatted = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+        if (body.length > 0) {
+            input.value = bodyFormatted + '-' + dv;
         } else {
-            afpSelect.disabled = false;
-            afpSelect.classList.remove('bg-light');
+            input.value = dv;
         }
     }
 
-    function actualizarNumCargas() {
-        if (cargasCheckbox.checked) {
-            cargasDiv.style.display = 'block';
-        } else {
-            cargasDiv.style.display = 'none';
-            cargasInput.value = 0;
+    $(document).ready(function () {
+        // Lógica para Cargas Familiares
+        function toggleCargas() {
+            if ($('#tiene_cargas').is(':checked')) {
+                $('#cargas-numero-container').slideDown();
+            } else {
+                $('#cargas-numero-container').slideUp();
+                $('#numero_cargas').val(0);
+            }
         }
-    }
+        $('#tiene_cargas').on('change', toggleCargas);
+        toggleCargas();
 
-    // Ejecutar ambas funciones cuando carga la página
-    document.addEventListener('DOMContentLoaded', function () {
-        actualizarEstadoAFP();
-        actualizarNumCargas(); // <-- Nueva llamada
+        // Lógica para Estado Previsional
+        function toggleAFP() {
+            var esPensionado = ($('#estado_previsional').val() === 'Pensionado');
+            $('#afp_id').prop('disabled', esPensionado);
+            if (esPensionado) {
+                $('#afp_id').val('0').trigger('change');
+                $('#afp-container').slideUp();
+            } else {
+                $('#afp-container').slideDown();
+            }
+        }
+        $('#estado_previsional').on('change', toggleAFP);
+        toggleAFP();
     });
 </script>
 {% endblock %}

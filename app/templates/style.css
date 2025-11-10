@@ -1,159 +1,191 @@
+/* app/templates/style.css - CSS para el PDF de WeasyPrint */
+
 @page {
     size: A4 landscape;
+    /* Hoja en horizontal */
     margin: 1.5cm;
-    /* Márgenes de página estándar */
 }
 
 body {
     font-family: 'Helvetica', 'Arial', sans-serif;
-    font-size: 7.5pt;
+    font-size: 8pt;
     color: #333;
-    /* YA NO HAY PADDING-TOP NI PADDING-BOTTOM */
 }
 
-/* ============================================== */
-/* HEADER (ESTÁTICO)                  */
-/* ============================================== */
 header {
-    /* YA NO ES FIJO */
-    display: flex;
-    justify-content: flex-end;
-    /* Solo alinea la info-header a la derecha */
+    margin-bottom: 20px;
     border-bottom: 2px solid #000;
-    padding-bottom: 5px;
-    margin-bottom: 10px;
+    padding-bottom: 10px;
+    text-align: right;
+}
+
+h1 {
+    font-size: 16pt;
+    margin: 0;
+    padding: 0;
+    text-align: right;
 }
 
 .info-header {
-    text-align: right;
-    font-size: 10pt;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 9pt;
 }
 
-/* ============================================== */
-/* TÍTULO (ESTÁTICO)                   */
-/* ============================================== */
-h3 {
-    text-align: center;
-    font-size: 14pt;
-    margin-top: 0;
-    margin-bottom: 10px;
-    text-transform: uppercase;
-}
-
-/* ============================================== */
-/* TABLA DE TRABAJADORES (FLUIDA)       */
-/* ============================================== */
-main {
-    /* El main es el contenedor principal ahora */
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 10px;
-    page-break-inside: auto;
-    /* La tabla SÍ se puede partir */
-}
-
-tr {
-    page-break-inside: avoid;
-    /* Pero una fila NO */
-}
-
-th,
-td {
-    border: 1px solid #ccc;
-    padding: 3px;
-    /* Mantenemos el padding compacto */
-    text-align: left;
-}
-
-thead {
-    background-color: #f2f2f2;
-    display: table-header-group;
-    /* Repetir encabezado en cada página */
-}
-
-th {
-    font-size: 7.5pt;
-    text-transform: uppercase;
-    text-align: center;
-}
-
-tfoot {
-    /* ¡IMPORTANTE! Vaciamos esta regla */
-    /* Ya no forzamos 'table-footer-group' */
-}
-
-tfoot .total-row td {
-    background-color: #e9e9e9;
-    border-top: 2px solid #333;
-    font-size: 8pt;
-}
-
-td {
-    font-size: 7.5pt;
-}
-
-td.num {
-    text-align: right;
-}
-
-.bold {
+.info-header .label {
     font-weight: bold;
 }
 
-/* ============================================== */
-/* RESUMEN FINAL (ESTÁTICO)             */
-/* ============================================== */
-table.layout-resumen {
+.info-header .data {
+    font-weight: bold;
+    font-size: 10pt;
+}
+
+.info-header .info-der {
+    text-align: right;
+}
+
+/* --- Bloque de info del Empleador --- */
+.info-empleador {
+    display: flex;
     width: 100%;
-    border: none;
-    border-collapse: collapse;
-    margin-top: 10px;
-    page-break-inside: avoid;
-    /* No partir este bloque */
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background-color: #f9f9f9;
 }
 
-td.columna-resumen {
-    width: 33.33%;
-    vertical-align: top;
-    padding: 0 10px;
-    border: none;
+.info-empleador .info-col {
+    width: 50%;
 }
 
-table.resumen-final {
+.info-empleador p {
+    margin: 2px 0;
+    font-size: 9pt;
+}
+
+.info-empleador .label {
+    font-weight: bold;
+    display: inline-block;
+    width: 120px;
+}
+
+/* --- Tabla Principal --- */
+.tabla-principal {
     width: 100%;
     border-collapse: collapse;
+    margin-bottom: 20px;
 }
 
-table.resumen-final td {
-    border: none;
-    padding: 2px 4px;
-    font-size: 8pt;
+.tabla-principal th,
+.tabla-principal td {
+    border: 1px solid #ccc;
+    padding: 4px;
+    text-align: right;
+    /* Alineación por defecto para celdas de números */
 }
 
-.total-line {
-    border-top: 1px solid #333;
+/* ¡MODIFICADO! Encabezados de tabla alineados a la izquierda */
+.tabla-principal th {
+    background-color: #e9ecef;
+    font-size: 7pt;
+    white-space: nowrap;
+    padding: 5px 3px;
+    text-align: left;
+    /* <-- ¡AQUÍ ESTÁ EL CAMBIO! */
 }
 
-.total-line-double {
-    border-top: 3px double #333;
+.tabla-principal td:nth-child(1),
+/* RUT */
+.tabla-principal td:nth-child(2) {
+    /* Nombre */
+    text-align: left;
+    white-space: nowrap;
 }
 
-/* ============================================== */
-/* FOOTER (ESTÁTICO)                    */
-/* ============================================== */
-footer {
-    /* YA NO ES FIJO */
-    text-align: center;
-    color: #888;
-    font-size: 8pt;
+.tabla-principal tbody td {
+    background-color: #fff;
+}
+
+.tabla-principal tbody tr:nth-child(even) td {
+    background-color: #f8f9fa;
+}
+
+.tabla-principal tfoot th {
+    background-color: #e9ecef;
+    font-weight: bold;
+    text-align: right;
+    /* Los totales sí van a la derecha */
+}
+
+.tabla-principal tfoot th:nth-child(1) {
+    text-align: left;
+}
+
+.tabla-principal .total {
+    font-weight: bold;
+}
+
+/* Estilo para marcador "F" */
+.nombre-trabajador {
+    text-align: left;
+    white-space: nowrap;
+}
+
+.fixed-marker {
+    font-weight: bold;
+    font-style: italic;
+    color: #333;
+    margin-right: 4px;
+    user-select: none;
+}
+
+/* --- Tabla Resumen (Movida al final) --- */
+.tabla-resumen {
+    width: 100%;
+    border-collapse: collapse;
     margin-top: 20px;
+    font-size: 9pt;
     page-break-inside: avoid;
-    /* No partir el footer */
 }
 
-.page-footer-text {
-    /* Ya no necesita posicionamiento */
+.tabla-resumen th,
+.tabla-resumen td {
+    border: 1px solid #ccc;
+    padding: 5px;
+}
+
+.tabla-resumen th {
+    background-color: #e9ecef;
+    text-align: left;
+}
+
+.tabla-resumen td.numero {
+    text-align: right;
+}
+
+.tabla-resumen .total td {
+    font-weight: bold;
+    border-top: 2px solid #aaa;
+}
+
+.tabla-resumen .total-final td {
+    font-weight: bold;
+    font-size: 10pt;
+    background-color: #e9ecef;
+    border-top: 2px solid #000;
+}
+
+/* --- Footer --- */
+footer {
+    position: fixed;
+    bottom: -1cm;
+    left: 0;
+    right: 0;
+    height: 1cm;
+    text-align: center;
+    font-size: 8pt;
+    color: #888;
 }

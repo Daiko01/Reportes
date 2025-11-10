@@ -1,86 +1,96 @@
 {% extends "base.html" %}
+
 {% block title %}Gestionar Trabajadores{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1>Maestro de Trabajadores</h1>
-    <a href="{{ url_for('gestion.nuevo_trabajador') }}" class="btn btn-success btn-lg">
-        + Agregar Nuevo Trabajador
+<div class="header-container">
+    <h2><i class="fas fa-users icon-header"></i> Gestionar Trabajadores</h2>
+    <a href="{{ url_for('gestion.nuevo_trabajador') }}" class="btn btn-primary">
+        <i class="fas fa-user-plus"></i> Nuevo Trabajador
     </a>
 </div>
 
-<div class="card shadow-sm">
-    <div class="table-responsive p-3">
-        <table class="table table-striped table-hover align-middle mb-0" id="tabla-gestion">
-            <thead class="table-light">
-                <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">RUT</th>
-                    <th scope="col">AFP</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Sindicato</th>
-                    <th scope="col">Cargas</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for t in trabajadores %}
-                <tr>
-                    <td>{{ t.nombre }}</td>
-                    <td>{{ t.rut | format_rut }}</td>
-                    <td>{{ t.afp.nombre if t.afp else 'N/A' }}</td>
-                    <td>
-                        {% if t.estado_previsional == 'Activo' %}
-                        <span class="badge bg-success">{{ t.estado_previsional }}</span>
-                        {% elif t.estado_previsional == 'Pensionado' %}
-                        <span class="badge bg-secondary">{{ t.estado_previsional }}</span>
-                        {% else %}
-                        <span class="badge bg-warning text-dark">{{ t.estado_previsional }}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if t.sindicato %}
-                        <span class="badge bg-primary">{{ t.sindicato.nombre }} ({{ t.sindicato.descuento |
-                            format_numero }})</span>
-                        {% else %}
-                        <span class="badge bg-light text-dark">No</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if t.tiene_cargas %}
-                        <span class="badge bg-info">{{ t.numero_cargas }}</span>
-                        {% else %}
-                        <span class="badge bg-light text-dark">0</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <a href="{{ url_for('gestion.editar_trabajador', id=t.id) }}"
-                            class="btn btn-outline-primary btn-sm">Editar</a>
+<div class="table-responsive-container card p-3">
 
-                        <form method="POST" action="{{ url_for('gestion.eliminar_trabajador', id=t.id) }}"
-                            style="display: inline-block;" class="form-eliminar">
-                            <button type="submit" class="btn btn-outline-danger btn-sm btn-eliminar"
-                                data-confirm-msg="¿Estás seguro de que quieres eliminar a {{ t.nombre }}?">
-                                Eliminar
-                            </button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    {% if trabajadores %}
+    <table class="table table-striped table-hover datatable" style="width:100%">
+        <thead class="thead-dark">
+            <tr>
+                <th scope="col">ID</th>
+                <th scope="col">RUT</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">AFP</th>
+                <th scope="col">Sindicato</th>
+                <th scope="col">Cargas</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="text-right no-sort" data-orderable="false">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for t in trabajadores %}
+            <tr>
+                <th scope="row">{{ t.id }}</th>
+                <td>{{ t.rut | format_rut }}</td>
+                <td>{{ t.nombre }}</td>
+                <td>{{ t.afp.nombre if t.afp else 'N/A' }}</td>
+                <td>{{ t.sindicato.nombre if t.sindicato else 'No' }}</td>
+                <td>{{ t.numero_cargas if t.tiene_cargas else 'No' }}</td>
+                <td>
+                    {% if t.estado_previsional == 'Activo' %}
+                    <span class="badge badge-success">Activo</span>
+                    {% else %}
+                    <span class="badge badge-secondary">{{ t.estado_previsional }}</span>
+                    {% endif %}
+                </td>
+
+                <td class="text-right">
+                    <a href="{{ url_for('gestion.editar_trabajador', id=t.id) }}" class="btn btn-sm btn-outline-primary"
+                        title="Editar">
+                        <i class="fas fa-pencil-alt"></i>
+                    </a>
+
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-eliminar-trabajador"
+                        data-id="{{ t.id }}" data-nombre="{{ t.nombre }}" title="Eliminar">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+
+                    <form id="form-eliminar-{{ t.id }}" action="{{ url_for('gestion.eliminar_trabajador', id=t.id) }}"
+                        method="POST" style="display: none;">
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% else %}
+    <div class="alert alert-info text-center" role="alert">
+        No hay trabajadores registrados. <a href="{{ url_for('gestion.nuevo_trabajador') }}" class="alert-link">Cree el
+            primero</a>.
     </div>
+    {% endif %}
 </div>
 {% endblock %}
 
+
 {% block scripts %}
 <script>
-    $(document).ready(function () {
-        $('#tabla-gestion').DataTable({
-            "language": {
-                "url": "https://cdn.datatables.net/plug-ins/2.0.8/i18n/es-ES.json",
-                // --- ¡ESTA ES LA SOLUCIÓN! ---
-                "emptyTable": "No hay trabajadores registrados."
+    $(document).on('click', '.btn-eliminar-trabajador', function () {
+        var trabajadorId = $(this).data('id');
+        var trabajadorNombre = $(this).data('nombre');
+
+        Swal.fire({
+            title: '¿Está seguro?',
+            text: `Esta acción eliminará permanentemente a "${trabajadorNombre}". ¡No se puede deshacer!`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, ¡eliminar!',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $('#form-eliminar-' + trabajadorId).submit();
             }
         });
     });

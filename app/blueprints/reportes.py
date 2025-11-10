@@ -1,13 +1,21 @@
 # app/blueprints/reportes.py
-from flask import Blueprint, render_template, make_response, request, redirect, url_for, flash
+from flask import (
+    Blueprint, render_template, make_response, request, redirect, url_for, 
+    flash, send_file, current_app
+)
 from app.extensions import db
 from app.models import (
     Empleador, Trabajador, PlanillaMensual, AFP, ReporteResumen, CierreMensual,
-    Sindicato, CargasTramo
+    Sindicato, CargasTramo,
+    MutualSeguridad, CajaCompensacion 
 )
 from weasyprint import HTML, CSS
 import datetime
 import math
+import io       
+import zipfile  
+# ¡NUEVO! Importar joinedload
+from sqlalchemy.orm import joinedload
 
 bp = Blueprint('reportes', __name__)
 
@@ -16,24 +24,22 @@ MESES = [
     (7, 'Julio'), (8, 'Agosto'), (9, 'Septiembre'), (10, 'Octubre'), (11, 'Noviembre'), (12, 'Diciembre')
 ]
 
-# --- Funciones Helper (Sin cambios) ---
+# --- (Funciones helper get_mes_anterior, check_periodo_cerrado, calcular_asignacion_familiar sin cambios) ---
 def get_mes_anterior(mes, ano):
     if mes == 1: return 12, ano - 1
     else: return mes - 1, ano
-
 def check_periodo_cerrado(empleador_id, mes, ano):
     cierre = CierreMensual.query.filter_by(
         empleador_id=empleador_id, mes=mes, ano=ano, esta_cerrado=True
     ).first()
     return cierre is not None
-
 def calcular_asignacion_familiar(sueldo_imponible, num_cargas):
     if num_cargas == 0: return 0
     tramo = CargasTramo.query.filter(CargasTramo.renta_maxima >= sueldo_imponible).order_by(CargasTramo.renta_maxima.asc()).first()
     if tramo: return tramo.monto_por_carga * num_cargas
     else: return 0 
 
-# --- Rutas de Reportes Masivos (Sin cambios) ---
+# --- (Rutas /generar-reporte-redirect, /masivos, /cargar, /cargar/grid, /editar/grid sin cambios) ---
 @bp.route("/generar-reporte-redirect", methods=["POST"])
 def generar_reporte_redirect():
     if request.method == 'POST':
@@ -45,7 +51,6 @@ def generar_reporte_redirect():
             return redirect(url_for('main.index'))
         return redirect(url_for('reportes.generar_reporte_pdf', empleador_id=empleador_id, ano=ano, mes=mes))
     return redirect(url_for('main.index'))
-
 @bp.route("/masivos", methods=['GET', 'POST'])
 def reportes_masivos():
     if request.method == 'POST':
@@ -63,8 +68,6 @@ def reportes_masivos():
         return render_template("reportes_masivos_resultados.html", empleadores=empleadores_encontrados, mes=mes, ano=ano, mes_nombre=dict(MESES).get(mes))
     hoy = datetime.date.today()
     return render_template("reportes_masivos_form.html", meses=MESES, mes_actual=hoy.month, ano_actual=hoy.year)
-
-# --- RUTAS: Carga de Planilla (Sin cambios) ---
 @bp.route("/cargar", methods=['GET', 'POST'])
 def cargar_lote_selector():
     if request.method == 'POST':
@@ -87,7 +90,6 @@ def cargar_lote_selector():
     empleadores = Empleador.query.all()
     hoy = datetime.date.today()
     return render_template("cargar_lote_selector.html", empleadores=empleadores, meses=MESES, mes_actual=hoy.month, ano_actual=hoy.year)
-
 @bp.route("/cargar/grid/<int:empleador_id>/<int:mes>/<int:ano>")
 def cargar_lote_grid(empleador_id, mes, ano):
     empleador = db.get_or_404(Empleador, empleador_id)
@@ -102,7 +104,6 @@ def cargar_lote_grid(empleador_id, mes, ano):
         todos_los_trabajadores=todos_los_trabajadores,
         mes_anterior=f"{mes_ant}/{ano_ant}"
     )
-
 @bp.route("/editar/grid/<int:empleador_id>/<int:mes>/<int:ano>")
 def editar_lote_grid(empleador_id, mes, ano):
     if check_periodo_cerrado(empleador_id, mes, ano):
@@ -121,66 +122,46 @@ def editar_lote_grid(empleador_id, mes, ano):
         todos_los_trabajadores=todos_los_trabajadores
     )
 
-# --- FUNCIÓN HELPER GUARDADO (¡MODIFICADA!) ---
+# --- (Función guardar_logica_planilla y rutas /guardar-lote, /actualizar-lote sin cambios) ---
 def guardar_logica_planilla(empleador_id, mes, ano):
     trabajador_ids = request.form.getlist('trabajador_id')
     if not trabajador_ids:
         flash('No se enviaron trabajadores para guardar.', 'error')
         return None 
-    
     nuevos_registros = []
-    
     for id_str in trabajador_ids:
         trabajador_id = int(id_str)
         trabajador = db.get_or_404(Trabajador, trabajador_id)
-        
-        # 1. Leer TODOS los campos del formulario (Sin cambios)
         sueldo_imponible = request.form.get(f'sueldo_imponible_{trabajador_id}', type=int, default=0)
         tipo_contrato = request.form.get(f'tipo_contrato_{trabajador_id}', 'Indefinido')
         fecha_inicio_str = request.form.get(f'fecha_inicio_{trabajador_id}')
         fecha_termino_str = request.form.get(f'fecha_termino_{trabajador_id}')
-        esta_finiquitado = (request.form.get(f'esta_finiquitado_{trabajador_id}') == 'on')
         dias_trabajados = request.form.get(f'dias_trabajados_{trabajador_id}', type=int, default=30)
         aportes = request.form.get(f'aportes_{trabajador_id}', type=int, default=0)
         adicional_salud_apv = request.form.get(f'adicional_salud_apv_{trabajador_id}', type=int, default=0)
         cesantia_licencia_medica = request.form.get(f'cesantia_licencia_medica_{trabajador_id}', type=int, default=0)
         cotiza_cesantia_pensionado = (request.form.get(f'cotiza_cesantia_pensionado_{trabajador_id}') == 'on')
-        
         fecha_inicio = datetime.datetime.strptime(fecha_inicio_str, '%Y-%m-%d').date() if fecha_inicio_str else None
         fecha_termino = datetime.datetime.strptime(fecha_termino_str, '%Y-%m-%d').date() if fecha_termino_str else None
         if tipo_contrato == 'Indefinido': fecha_termino = None
-        
-        
-        # --- 2. CÁLCULOS AUTOMÁTICOS (¡REGLAS NUEVAS!) ---
-        
-        # REGLA 1: Redondeo hacia ARRIBA (math.ceil)
         calc_descuento_salud = math.ceil(sueldo_imponible * 0.07)
-        
         calc_descuento_afp = 0
-        
         if trabajador.afp and trabajador.estado_previsional == 'Activo':
-            # REGLA 1: Redondeo hacia ARRIBA (math.ceil)
             calc_descuento_afp = int(sueldo_imponible * (0.10 + trabajador.afp.comision_decimal)+0.5)
-            
         calc_seguro_cesantia = 0
         if tipo_contrato == 'Indefinido':
             if trabajador.estado_previsional != 'Pensionado' or cotiza_cesantia_pensionado:
-                # REGLA 1: Redondeo hacia ARRIBA (math.ceil)
                 calc_seguro_cesantia = math.ceil(sueldo_imponible * 0.006)
-        
         calc_sindicato = 0
         if trabajador.sindicato:
             calc_sindicato = trabajador.sindicato.descuento
-            
         calc_asignacion_familiar = 0
         if trabajador.tiene_cargas:
             calc_asignacion_familiar = calcular_asignacion_familiar(sueldo_imponible, trabajador.numero_cargas)
-
         nuevo_registro = PlanillaMensual(
             empleador_id=empleador_id, trabajador_id=trabajador_id, mes=mes, ano=ano,
             sueldo_imponible=sueldo_imponible, tipo_contrato=tipo_contrato,
             fecha_inicio=fecha_inicio, fecha_termino=fecha_termino,
-            esta_finiquitado=esta_finiquitado, fecha_finiquito=None, 
             dias_trabajados=dias_trabajados, aportes=aportes,
             adicional_salud_apv = adicional_salud_apv,
             cesantia_licencia_medica = cesantia_licencia_medica,
@@ -190,17 +171,10 @@ def guardar_logica_planilla(empleador_id, mes, ano):
             asignacion_familiar_calculada=calc_asignacion_familiar
         )
         nuevos_registros.append(nuevo_registro)
-    
     db.session.add_all(nuevos_registros)
-
-    # --- 4. Crear el Resumen (¡CORREGIDO!) ---
-    # Ya no intentamos guardar los cálculos, solo creamos el "marcador"
     resumen = ReporteResumen(empleador_id=empleador_id, mes=mes, ano=ano)
     db.session.add(resumen)
-    
     return len(nuevos_registros) 
-
-# --- RUTAS DE GUARDADO (¡CORREGIDAS!) ---
 @bp.route("/guardar-lote", methods=['POST'])
 def guardar_lote():
     empleador_id = request.form.get('empleador_id', type=int)
@@ -209,15 +183,12 @@ def guardar_lote():
     if check_periodo_cerrado(empleador_id, mes, ano):
         flash(f'Error: El período {mes}/{ano} está CERRADO.', 'error')
         return redirect(url_for('reportes.cargar_lote_selector'))
-    
     num_registros = guardar_logica_planilla(empleador_id, mes, ano)
     if num_registros is None: 
         return redirect(url_for('reportes.cargar_lote_grid', empleador_id=empleador_id, mes=mes, ano=ano))
-        
     db.session.commit()
     flash(f'¡Éxito! Se guardaron {num_registros} registros y el resumen para {mes}/{ano}.', 'success')
     return redirect(url_for('reportes.cargar_lote_selector'))
-
 @bp.route("/actualizar-lote", methods=['POST'])
 def actualizar_lote():
     empleador_id = request.form.get('empleador_id', type=int)
@@ -226,29 +197,32 @@ def actualizar_lote():
     if check_periodo_cerrado(empleador_id, mes, ano):
         flash(f'Error: El período {mes}/{ano} se cerró mientras editaba.', 'error')
         return redirect(url_for('reportes.cargar_lote_selector'))
-
     PlanillaMensual.query.filter_by(empleador_id=empleador_id, mes=mes, ano=ano).delete()
     ReporteResumen.query.filter_by(empleador_id=empleador_id, mes=mes, ano=ano).delete()
-    
     num_registros = guardar_logica_planilla(empleador_id, mes, ano)
     if num_registros is None:
         return redirect(url_for('reportes.editar_lote_grid', empleador_id=empleador_id, mes=mes, ano=ano))
-
     db.session.commit()
     flash(f'¡Éxito! Período {mes}/{ano} ACTUALIZADO correctamente.', 'success')
     return redirect(url_for('reportes.cargar_lote_selector'))
 
-# --- RUTA: Generación de PDF (¡MODIFICADA!) ---
-@bp.route("/pdf/<int:empleador_id>/<int:ano>/<int:mes>")
-def generar_reporte_pdf(empleador_id, ano, mes):
+# --- Lógica de generación de PDF (¡MODIFICADA!) ---
+def _generar_pdf_bytes(empleador_id, ano, mes):
+    """
+    Función interna que genera los bytes de un PDF para un empleador/período.
+    Devuelve (pdf_bytes, empleador) o (None, None) si falla.
+    """
+    # ¡MODIFICADO! Usamos joinedload para cargar Caja y Mutual junto con Empleador
+    empleador = Empleador.query.options(
+        db.joinedload(Empleador.caja_compensacion),
+        db.joinedload(Empleador.mutual_seguridad)
+    ).get_or_404(empleador_id)
     
-    empleador = db.get_or_404(Empleador, empleador_id)
     registros = PlanillaMensual.query.filter_by(empleador_id=empleador_id, ano=ano, mes=mes).order_by(PlanillaMensual.id).all()
     resumen_marcador = ReporteResumen.query.filter_by(empleador_id=empleador_id, ano=ano, mes=mes).first() 
     
     if not registros or not resumen_marcador:
-        flash(f'No se encontraron datos de planilla o de resumen para {mes}/{ano}.', 'error')
-        return redirect(url_for('main.index'))
+        return None, None
 
     # 1. Totales de la Tabla (Sin cambios)
     totales_tabla = {
@@ -265,39 +239,24 @@ def generar_reporte_pdf(empleador_id, ano, mes):
         'asignacion_familiar_calculada': sum(r.asignacion_familiar_calculada for r in registros),
     }
     
-    # --- 2. CÁLCULOS DEL RESUMEN FINAL (¡REGLAS NUEVAS!) ---
-    
-    # REGLA 2: Base SIS (Total Imponible - Imponible Pensionados)
+    # 2. Cálculos del Resumen Final (Sin cambios)
     total_imponible = totales_tabla['sueldo_imponible']
     total_imponible_sis = sum(
         r.sueldo_imponible for r in registros 
         if r.trabajador.estado_previsional != 'Pensionado'
     )
-    
-    TASA_APORTE_PATRONAL = 0.0348
-    TASA_SIS_PRIMA = 0.01018     # 1,018%  <<< CLAVE
-    TASA_CAP_IND = 0.001         # 0,1%
-    TASA_EXP_VIDA = 0.009  
-
-    # REGLA 4: Usamos floor para los cálculos patronales (truncar)
-    calc_aporte_patronal = math.floor(total_imponible * TASA_APORTE_PATRONAL)
-    
-    # Lógica de Cesantía Patronal (Contratos)
+    TASA_SIS_PRIMA = 0.01018; TASA_CAP_IND = 0.001; TASA_EXP_VIDA = 0.009
+    tasa_mutual_actual = empleador.tasa_mutual_decimal
+    calc_aporte_patronal = math.floor(total_imponible * tasa_mutual_actual)
     total_imponible_fijo = sum(r.sueldo_imponible for r in registros if r.tipo_contrato == 'Fijo')
     total_imponible_indefinido = total_imponible - total_imponible_fijo
     calc_cesantia_fijo = math.floor(total_imponible_fijo * 0.03)
     calc_cesantia_indefinido = math.floor(total_imponible_indefinido * 0.024)
     calc_seguro_cesantia_patronal = calc_cesantia_fijo + calc_cesantia_indefinido
-
-    #SIS: 3 líneas separadas, todas sobre la Base SIS
-    calc_sis_prima = math.floor(total_imponible_sis * TASA_SIS_PRIMA)          # (~1,018%)
-    calc_capitalizacion_individual = math.floor(total_imponible_sis * TASA_CAP_IND)  # 0,1%
-    calc_expectativa_vida = math.floor(total_imponible_sis * TASA_EXP_VIDA)    # 0,9%
-    
-    # El SIS es la suma de sus componentes
+    calc_sis_prima = math.floor(total_imponible_sis * TASA_SIS_PRIMA)
+    calc_capitalizacion_individual = math.floor(total_imponible_sis * TASA_CAP_IND)
+    calc_expectativa_vida = math.floor(total_imponible_sis * TASA_EXP_VIDA)
     calc_sis = calc_capitalizacion_individual + calc_expectativa_vida
-
-    # Totales Finales
     sub_total_desc_tabla = totales_tabla['total_descuentos']
     sub_total_desc_final = (
         sub_total_desc_tabla + calc_aporte_patronal + calc_sis_prima + 
@@ -306,9 +265,7 @@ def generar_reporte_pdf(empleador_id, ano, mes):
     aportes_conductor = totales_tabla['aportes']
     saldos_positivos = sum(r.saldo for r in registros if r.saldo > 0)
     total_descuentos_final = sub_total_desc_final  - aportes_conductor  + saldos_positivos
-    
     total_asignacion = totales_tabla['asignacion_familiar_calculada']
-    
     leyes_sociales_empleado = totales_tabla['total_descuentos'] - totales_tabla['sindicato']
     leyes_sociales_empleador = (
         calc_sis_prima + calc_seguro_cesantia_patronal + 
@@ -320,7 +277,6 @@ def generar_reporte_pdf(empleador_id, ano, mes):
         calc_aporte_patronal - 
         total_asignacion
     )
-
     calculos_pie = {
         'sub_total_desc_tabla': sub_total_desc_tabla,
         'aporte_patronal': calc_aporte_patronal, 
@@ -334,9 +290,11 @@ def generar_reporte_pdf(empleador_id, ano, mes):
         'total_descuentos_final': total_descuentos_final,
         'asignacion_familiar': total_asignacion,
         'sindicato': totales_tabla['sindicato'],
-        'total_leyes_sociales': total_leyes_sociales
+        'total_leyes_sociales': total_leyes_sociales,
+        'tasa_mutual_aplicada_porc': tasa_mutual_actual * 100 
     }
     
+    # 3. Renderizado (Sin cambios)
     datos_reporte = {
         "empleador": empleador, "registros": registros, "resumen": calculos_pie,
         "mes_nombre": datetime.date(1900, mes, 1).strftime('%B').capitalize(),
@@ -346,11 +304,47 @@ def generar_reporte_pdf(empleador_id, ano, mes):
     }
     
     html_renderizado = render_template("reporte_template.html", **datos_reporte)
-    css_string = render_template("style.css")
+    # ¡Importante! 'style.css' se renderiza desde app/templates/style.css
+    css_string = render_template("style.css") 
     css = CSS(string=css_string)
     pdf_bytes = HTML(string=html_renderizado, base_url="app/templates").write_pdf(stylesheets=[css])
     
+    return pdf_bytes, empleador
+
+# --- (Ruta /pdf/<id> y /masivos/descargar-lote sin cambios) ---
+@bp.route("/pdf/<int:empleador_id>/<int:ano>/<int:mes>")
+def generar_reporte_pdf(empleador_id, ano, mes):
+    pdf_bytes, empleador = _generar_pdf_bytes(empleador_id, ano, mes)
+    if not pdf_bytes:
+        flash(f'No se encontraron datos de planilla o de resumen para {mes}/{ano}.', 'error')
+        return redirect(url_for('main.index'))
     response = make_response(pdf_bytes)
     response.headers['Content-Type'] = 'application/pdf'
     response.headers['Content-Disposition'] = f'inline; filename=reporte_{ano}_{mes}.pdf'
     return response
+@bp.route("/masivos/descargar-lote", methods=["POST"])
+def descargar_reportes_masivos_zip():
+    try:
+        mes = request.form.get('mes', type=int)
+        ano = request.form.get('ano', type=int)
+        empleador_ids = request.form.getlist('empleador_ids[]')
+        if not mes or not ano or not empleador_ids:
+            return "Error: Faltan datos (mes, año o empleadores).", 400
+        memory_file = io.BytesIO()
+        with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for emp_id in empleador_ids:
+                pdf_bytes, empleador = _generar_pdf_bytes(int(emp_id), ano, mes)
+                if pdf_bytes and empleador:
+                    filename = f"Reporte_{empleador.nombre.replace(' ', '_')}_{mes}_{ano}.pdf"
+                    zf.writestr(filename, pdf_bytes)
+        memory_file.seek(0)
+        zip_filename = f"Reportes_Masivos_{mes}_{ano}.zip"
+        return send_file(
+            memory_file,
+            download_name=zip_filename,
+            as_attachment=True,
+            mimetype='application/zip'
+        )
+    except Exception as e:
+        current_app.logger.error(f"Error al generar ZIP: {e}")
+        return "Error interno al generar el archivo ZIP.", 500

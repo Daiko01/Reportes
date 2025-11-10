@@ -1,7 +1,7 @@
 # app/__init__.py
 from flask import Flask
 from .extensions import db
-import datetime
+import datetime # <-- Este import ya debería estar
 import math
 
 # --- IMPORTANTE: Definimos las funciones de formato ---
@@ -54,6 +54,9 @@ def create_app():
     
     # Registrar los MESES como variable global en Jinja
     app.jinja_env.globals['MESES'] = MESES
+    
+    # --- ¡LÍNEA AÑADIDA PARA CORREGIR EL ERROR! ---
+    app.jinja_env.globals['current_year'] = datetime.datetime.now().year
 
     with app.app_context():
         # Importar los Blueprints

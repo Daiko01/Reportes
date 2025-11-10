@@ -1,143 +1,149 @@
 {% extends "base.html" %}
-{% block title %}Resultados de Reportes{% endblock %}
+
+{% block title %}Reportes Encontrados ({{ mes }}/{{ ano }}){% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="header-container">
     <div>
-        <h1>Reportes Encontrados para {{ mes_nombre }} / {{ ano }}</h1>
-        <p class="lead">Se encontraron {{ empleadores|length }} reportes. Selecciona los que deseas descargar.</p>
-        <p><a href="{{ url_for('reportes.reportes_masivos') }}">&laquo; Volver a buscar</a></p>
+        <h2><i class="fas fa-file-pdf icon-header"></i> Reportes Encontrados</h2>
+        <h5 class="text-muted">Período: {{ mes_nombre }}/{{ ano }}</h5>
     </div>
-    <div>
-        <button class="btn btn-success btn-lg" id="btn-descargar-seleccionados">
-            Descargar Seleccionados
-        </button>
-    </div>
+    <a href="{{ url_for('reportes.reportes_masivos') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver a Buscar
+    </a>
 </div>
 
-<div class="card shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle mb-0" id="tabla-reportes">
-            <thead class="table-light">
-                <tr>
-                    <th scope="col" style="width: 5%; padding-left: 1.5rem;">
-                        <input class="form-check-input" type="checkbox" id="check-select-all">
-                    </th>
-                    <th scope="col">Empleador</th>
-                    <th scope="col">RUT</th>
-                    <th scope="col" class="text-end" style="padding-right: 1.5rem;">Acción (Enlace Individual)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for emp in empleadores %}
-                <tr>
-                    <td style="padding-left: 1.5rem;">
-                        <input class="form-check-input check-reporte" type="checkbox">
-                    </td>
-                    <td>{{ emp.nombre }}</td>
-                    <td>{{ emp.rut | format_rut }}</td>
-                    <td class="text-end" style="padding-right: 1.5rem;">
-                        <a href="{{ url_for('reportes.generar_reporte_pdf', empleador_id=emp.id, ano=ano, mes=mes) }}"
-                            target="_blank" class="btn btn-primary btn-sm link-reporte"
-                            data-filename="Reporte_{{ emp.nombre|replace(' ', '_') }}_{{ mes }}_{{ ano }}.pdf">
-                            Generar PDF
-                        </a>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<form id="download-form">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <input type="hidden" name="ano" value="{{ ano }}">
+
+    <div class="card">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap">
+            <div class="custom-control custom-checkbox my-1">
+                <input type="checkbox" class="custom-control-input" id="select-all">
+                <label class="custom-control-label" for="select-all">Seleccionar Todos</label>
+            </div>
+            <button type="submit" class="btn btn-success my-1">
+                <i class="fas fa-file-archive"></i> Descargar Seleccionados (.zip)
+            </button>
+        </div>
+
+        <div class="list-group list-group-flush report-result-list">
+
+            {% for empleador in empleadores %}
+            <label
+                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center flex-wrap"
+                for="check-{{ empleador.id }}">
+
+                <div class="d-flex align-items-center my-1">
+                    <div class="custom-control custom-checkbox mr-3">
+                        <input type="checkbox" class="custom-control-input report-checkbox" name="empleador_ids[]"
+                            value="{{ empleador.id }}" id="check-{{ empleador.id }}">
+                        <label class="custom-control-label" for="check-{{ empleador.id }}"></label>
+                    </div>
+                    <div>
+                        <div class="report-name">{{ empleador.nombre }}</div>
+                        <div class="report-rut">{{ empleador.rut | format_rut }}</div>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('reportes.generar_reporte_pdf', empleador_id=empleador.id, ano=ano, mes=mes) }}"
+                    target="_blank" class="btn btn-outline-primary btn-sm my-1" data-toggle="tooltip"
+                    title="Descargar PDF individual" onclick="event.stopPropagation();"> <i class="fas fa-download"></i>
+                </a>
+            </label>
+            {% endfor %}
+
+        </div>
     </div>
-</div>
+</form>
 {% endblock %}
-
 
 {% block scripts %}
 <script>
-    // 1. Función ayudante para descargar (sin cambios)
-    function descargarArchivo(blob, nombreArchivo) {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        a.download = nombreArchivo;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-    }
+    $(document).ready(function () {
 
-    // --- ¡NUEVO! Lógica para "Seleccionar Todos" ---
-    document.getElementById('check-select-all').addEventListener('click', function () {
-        const isChecked = this.checked;
-        document.querySelectorAll('.check-reporte').forEach(checkbox => {
-            checkbox.checked = isChecked;
+        // Lógica de "Seleccionar Todos"
+        $('#select-all').on('click', function () {
+            $('.report-checkbox').prop('checked', this.checked);
         });
-    });
 
-
-    // --- Lógica de Descarga ¡MODIFICADA! ---
-    document.getElementById('btn-descargar-seleccionados').addEventListener('click', async function () {
-
-        // 3. ¡MODIFICADO! Obtenemos solo los checkboxes que están MARCADOS
-        const checkedBoxes = document.querySelectorAll('.check-reporte:checked');
-        const totalReportes = checkedBoxes.length;
-
-        if (totalReportes === 0) {
-            Swal.fire('Error', 'No has seleccionado ningún reporte para descargar.', 'error');
-            return;
-        }
-
-        // 4. Mostramos el LOADER (sin cambios)
-        Swal.fire({
-            title: 'Generando Reportes...',
-            html: `Procesando <b>1</b> de <b>${totalReportes}</b>...`,
-            allowOutsideClick: false,
-            allowEscapeKey: false,
-            didOpen: () => {
-                Swal.showLoading();
+        $('.report-checkbox').on('click', function () {
+            if ($('.report-checkbox:checked').length === $('.report-checkbox').length) {
+                $('#select-all').prop('checked', true);
+            } else {
+                $('#select-all').prop('checked', false);
             }
         });
 
-        // 5. Iteramos sobre cada CHECKBOX MARCADO
-        for (let i = 0; i < totalReportes; i++) {
-            const checkbox = checkedBoxes[i];
+        // Lógica de envío de formulario para ZIP
+        $('#download-form').on('submit', function (e) {
+            e.preventDefault();
 
-            // 6. ¡MODIFICADO! Encontramos el enlace de descarga en la misma fila (<tr>)
-            const row = checkbox.closest('tr');
-            const link = row.querySelector('.link-reporte');
+            var form = this;
+            var formData = new FormData(form);
+            var checkedCount = $('.report-checkbox:checked').length;
 
-            const url = link.href;
-            const nombreArchivo = link.getAttribute('data-filename');
+            if (checkedCount === 0) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No hay reportes seleccionados',
+                    text: 'Por favor, seleccione al menos un reporte para descargar.'
+                });
+                return;
+            }
 
-            // Actualizamos el loader
-            Swal.update({
-                html: `Procesando <b>${i + 1}</b> de <b>${totalReportes}</b>...<br>(${nombreArchivo})`
+            // Mostrar SweetAlert2 de carga
+            Swal.fire({
+                title: 'Generando archivo .zip',
+                html: `Preparando ${checkedCount} reporte(s)...`,
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
             });
 
-            try {
-                // (El resto de la lógica de fetch y descarga es la misma)
-                const response = await fetch(url);
-                if (!response.ok) {
-                    throw new Error(`Error al generar ${nombreArchivo}`);
-                }
-                const blob = await response.blob();
-                descargarArchivo(blob, nombreArchivo);
-                await new Promise(resolve => setTimeout(resolve, 500));
+            // Enviar datos al backend
+            fetch("{{ url_for('reportes.descargar_reportes_masivos_zip') }}", {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => {
+                    if (response.ok) {
+                        return response.blob();
+                    }
+                    throw new Error('Error en la respuesta del servidor.');
+                })
+                .then(blob => {
+                    // Crear enlace temporal para descargar el blob
+                    var url = window.URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = 'Reportes_Masivos_{{ mes }}_{{ ano }}.zip'; // Nombre del archivo
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
 
-            } catch (error) {
-                console.error(error);
-                Swal.fire('Error', `Falló la descarga de ${nombreArchivo}. Continuando con los demás.`, 'error');
-            }
-        }
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Descarga Completa!',
+                        text: `Se han descargado ${checkedCount} reportes en un archivo .zip.`,
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                })
+                .catch(error => {
+                    console.error('Error en la descarga:', error);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error de Descarga',
+                        text: 'No se pudo generar el archivo .zip. Por favor, intente de nuevo.'
+                    });
+                });
+        });
 
-        // 9. Cerramos el loader (sin cambios)
-        Swal.close();
-        Swal.fire(
-            '¡Descarga Completada!',
-            `Se han procesado ${totalReportes} reportes.`,
-            'success'
-        );
     });
 </script>
 {% endblock %}

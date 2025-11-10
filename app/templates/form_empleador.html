@@ -1,33 +1,126 @@
 {% extends "base.html" %}
+
 {% block title %}{{ titulo }}{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm mb-4">
-    <div class="card-header">
-        <h4 class="my-0 fw-normal">{{ titulo }}</h4>
-    </div>
-    <div class="card-body">
+<div class="header-container">
+    <h2><i class="fas fa-building icon-header"></i> {{ titulo }}</h2>
+    <a href="{{ url_for('gestion.gestionar_empleadores') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al Listado
+    </a>
+</div>
+
+<div class="form-container-wrapper">
+    <div class="form-container card p-4">
+
         <form method="POST">
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="nombre" class="form-label">Nombre Empleador:</label>
-                    <input type="text" id="nombre" name="nombre" class="form-control"
-                        value="{{ empleador.nombre if empleador }}" required>
+
+            <div class="form-row">
+                <div class="form-group col-md-4">
+                    <label for="rut">RUT</label>
+                    <input type="text" class="form-control" id="rut" name="rut"
+                        value="{{ (empleador.rut | format_rut) if empleador and empleador.id else request.form.get('rut', '') }}"
+                        placeholder="Ej: 76.123.456-7" maxlength="12" oninput="formatRutOnInput(this)" {% if empleador
+                        and empleador.id %}readonly{% endif %} required>
+                    {% if empleador and empleador.id %}
+                    <small class="form-text text-muted">El RUT no se puede modificar.</small>
+                    {% endif %}
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label for="rut" class="form-label">RUT:</label>
-                    <input type="text" id="rut" name="rut" class="form-control" value="{{ empleador.rut if empleador }}"
-                        pattern="^[0-9]{1,8}-[0-9kK]{1}$" title="El RUT debe tener formato XXXXXXXX-Y (ej. 12345678-9)"
-                        maxlength="10" oninput="formatearRUT(this)" required>
+
+                <div class="form-group col-md-8">
+                    <label for="nombre">Nombre o Razón Social</label>
+                    <input type="text" class="form-control" id="nombre" name="nombre"
+                        value="{{ empleador.nombre if empleador else '' }}" placeholder="Ej: Mi Empresa SpA" required>
                 </div>
             </div>
 
-            <div class="mt-4">
-                <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
-                <a href="{{ url_for('gestion.gestionar_empleadores') }}"
-                    class="btn btn-secondary btn-lg ms-2">Cancelar</a>
+            <div class="form-row">
+                <div class="form-group col-md-6">
+                    <label for="sucursal">Sucursal</label>
+                    <input type="text" class="form-control" id="sucursal" name="sucursal"
+                        value="{{ empleador_data.sucursal | default('Casa Matriz', true) }}"
+                        placeholder="Ej: Casa Matriz">
+                </div>
+
+                <div class="form-group col-md-6">
+                    <label for="caja_compensacion_id">Caja de Compensación</label>
+                    <select class="form-control select2-class" id="caja_compensacion_id" name="caja_compensacion_id">
+                        <option value="0">Sin Caja de Compensación</option>
+                        {% for caja in cajas %}
+                        <option value="{{ caja.id }}" {% if empleador and empleador.caja_compensacion_id==caja.id
+                            %}selected{% endif %}>
+                            {{ caja.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
             </div>
+
+            <div class="form-row">
+                <div class="form-group col-md-8">
+                    <label for="mutual_seguridad_id">Mutual de Seguridad</label>
+                    <select class="form-control select2-class" id="mutual_seguridad_id" name="mutual_seguridad_id">
+                        <option value="0">ISL (Institución por defecto)</option>
+                        {% for mutual in mutuales %}
+                        <option value="{{ mutual.id }}" {% if empleador and empleador.mutual_seguridad_id==mutual.id
+                            %}selected{% endif %}>
+                            {{ mutual.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group col-md-4">
+                    <label for="tasa_mutual_ingresada">Tasa %</label>
+                    <div class="input-group">
+                        <input type="number" class="form-control" id="tasa_mutual_ingresada"
+                            name="tasa_mutual_ingresada" step="0.01" min="0" max="10"
+                            value="{{ empleador_data.tasa_mutual_ingresada if 'tasa_mutual_ingresada' in empleador_data else (empleador_data.tasa_mutual_decimal * 100)|round(2) }}"
+                            required>
+                        <div class="input-group-append">
+                            <span class="input-group-text" data-toggle="tooltip"
+                                title="Tasa de cotización adicional. 0.93% es la tasa base (ISL).">%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="text-right">
+                <a href="{{ url_for('gestion.gestionar_empleadores') }}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% if empleador and empleador.id %}Actualizar Empleador{% else %}Guardar Empleador{% endif %}
+                </button>
+            </div>
+
         </form>
+
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Función para formatear el RUT en XX.XXX.XXX-Y
+    function formatRutOnInput(input) {
+        var rut = input.value.replace(/[^0-9kK]/gi, '');
+
+        if (rut.length > 9) {
+            rut = rut.substring(0, 9);
+        }
+
+        var dv = rut.slice(-1).toUpperCase();
+        var body = rut.slice(0, -1);
+
+        var bodyFormatted = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+        if (body.length > 0) {
+            input.value = bodyFormatted + '-' + dv;
+        } else {
+            input.value = dv;
+        }
+    }
+</script>
 {% endblock %}

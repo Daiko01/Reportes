@@ -1,41 +1,70 @@
 {% extends "base.html" %}
+
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
+<div class="header-container">
+    <h2><i class="fas fa-home icon-header"></i> Dashboard</h2>
+</div>
+
+<h3 class="h4 mb-3">Estado Actual</h3>
 <div class="row">
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                <h5 class="card-title text-muted">Trabajadores Activos</h5>
-                <p class="card-text display-4 fw-bold">{{ kpis.trabajadores_activos }}</p>
-                <a href="{{ url_for('gestion.gestionar_trabajadores') }}" class="btn btn-primary">Gestionar</a>
+
+    <div class="col-lg-4 col-md-6 mb-3">
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-number">{{ kpis.trabajadores_activos | format_numero }}</div>
+                <div class="kpi-label">Trabajadores Activos</div>
             </div>
         </div>
     </div>
 
-    <div class="col-md-6 mb-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                <h5 class="card-title text-muted">Períodos Abiertos</h5>
-                <p class="card-text display-4 fw-bold">{{ kpis.periodos_abiertos }}</p>
-                <a href="{{ url_for('gestion.pagina_cierre_mes') }}" class="btn btn-warning">Cerrar Mes</a>
+    <div class="col-lg-4 col-md-6 mb-3">
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <i class="fas fa-folder-open"></i>
+            </div>
+            <div class="kpi-content">
+                <div class="kpi-number">{{ kpis.periodos_abiertos | format_numero }}</div>
+                <div class="kpi-label">Períodos Abiertos</div>
             </div>
         </div>
     </div>
+
 </div>
 
 <hr class="my-4">
 
+<h3 class="h4 mb-3">Acceso Rápido</h3>
 <div class="row">
-    <div class="col-md-6 mb-3">
-        <a href="{{ url_for('reportes.cargar_lote_selector') }}" class="btn btn-success btn-lg w-100 p-4">
-            <h4 class="mb-0">Cargar Nueva Planilla</h4>
+
+    <div class="col-lg-4 col-md-6 mb-3">
+        <a href="{{ url_for('reportes.cargar_lote_selector') }}" class="action-card-link">
+            <div class="card action-card">
+                <div class="action-icon">
+                    <i class="fas fa-file-invoice"></i>
+                </div>
+                <h5>Generar Reporte</h5>
+                <p>Cargar o editar la planilla mensual de un empleador.</p>
+            </div>
         </a>
     </div>
-    <div class="col-md-6 mb-3">
-        <a href="{{ url_for('reportes.reportes_masivos') }}" class="btn btn-info btn-lg w-100 p-4">
-            <h4 class="mb-0">Generar Reportes Masivos</h4>
+
+    <div class="col-lg-4 col-md-6 mb-3">
+        <a href="{{ url_for('reportes.reportes_masivos') }}" class="action-card-link">
+            <div class="card action-card">
+                <div class="action-icon">
+                    <i class="fas fa-file-pdf"></i>
+                </div>
+                <h5>Reportes Masivos</h5>
+                <p>Buscar y descargar reportes de períodos anteriores.</p>
+            </div>
         </a>
     </div>
+
 </div>
+
 {% endblock %}

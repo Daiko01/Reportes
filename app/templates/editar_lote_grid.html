@@ -1,249 +1,236 @@
 {% extends "base.html" %}
-{% block title %}Editar Planilla{% endblock %}
+
+{% block title %}Editar Planilla: {{ empleador.nombre }}{% endblock %}
 
 {% block content %}
-<form action="{{ url_for('reportes.actualizar_lote') }}" method="POST">
+<div class="header-container">
+    <div>
+        <h2><i class="fas fa-edit icon-header"></i> Editar Planilla</h2>
+        <h5 class="text-muted">{{ empleador.nombre }} ({{ mes }}/{{ ano }})</h5>
+    </div>
+    <a href="{{ url_for('reportes.cargar_lote_selector') }}" class="btn btn-outline-secondary">
+        <i class="fas fa-times"></i> Cancelar
+    </a>
+</div>
+
+<div class="card p-3 mb-4">
+    <div class="form-row align-items-end">
+        <div class="form-group col-md-8 mb-md-0">
+            <label for="trabajador-select">Agregar Trabajador a la Planilla</label>
+            <select class="form-control select2-class" id="trabajador-select">
+                <option value="">Seleccione un trabajador para agregar...</option>
+                {% for t in todos_los_trabajadores %}
+                <option value="{{ t.id }}" data-nombre="{{ t.nombre }}" data-rut="{{ t.rut | format_rut }}"
+                    data-estado_previsional="{{ t.estado_previsional }}">
+                    {{ t.nombre }} ({{ t.rut | format_rut }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group col-md-4 mb-md-0">
+            <button type="button" id="btn-agregar-trabajador" class="btn btn-outline-primary btn-block">
+                <i class="fas fa-plus"></i> Agregar
+            </button>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('reportes.actualizar_lote') }}">
     <input type="hidden" name="empleador_id" value="{{ empleador.id }}">
     <input type="hidden" name="mes" value="{{ mes }}">
     <input type="hidden" name="ano" value="{{ ano }}">
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-header">
-            <h4 class="my-0 fw-normal">Editando Planilla de: {{ empleador.nombre }} ({{ mes }}/{{ ano }})</h4>
-        </div>
-        <div class="card-body">
-            <p class="lead mb-0">Agregue o quite trabajadores de la planilla.</p>
-            <div class="d-flex gap-2 mt-3">
-                <select id="select-agregar-trabajador" class="form-select" style="width: 100%;">
-                    <option value="">-- Seleccione un trabajador para agregar --</option>
-                    {% for t in todos_los_trabajadores %}
-                    <option value="{{ t.id }}" data-nombre="{{ t.nombre }}" data-rut="{{ t.rut | format_rut }}"
-                        data-estado="{{ t.estado_previsional }}">
-                        {{ t.nombre }} (RUT: {{ t.rut | format_rut }})
-                    </option>
+    <div class="card p-3">
+        <h4 class="mb-3">Planilla del Mes (Editando)</h4>
+
+        <div class="planilla-grid-container table-responsive">
+            <table class="table table-sm table-bordered table-hover planilla-grid-table">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Trabajador (RUT)</th>
+                        <th>S. Imponible</th>
+                        <th>Contrato</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Término</th>
+                        <th>Días Trab.</th>
+                        <th>Aportes</th>
+                        <th>Salud Adic. / APV</th>
+                        <th>Cesantía (Lic. Méd.)</th>
+                        <th>Cesantía (Pensionado)</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="planilla-tbody">
+                    {% for p in planillas_guardadas %}
+                    <tr data-id="{{ p.trabajador.id }}" data-estado="{{ p.trabajador.estado_previsional }}">
+                        <td>
+                            <input type="hidden" name="trabajador_id" value="{{ p.trabajador.id }}">
+                            <strong>{{ p.trabajador.nombre }}</strong><br>
+                            <small>{{ p.trabajador.rut | format_rut }}</small>
+                        </td>
+                        <td><input type="number" name="sueldo_imponible_{{ p.trabajador.id }}" class="form-control"
+                                value="{{ p.sueldo_imponible }}"></td>
+                        <td>
+                            <select name="tipo_contrato_{{ p.trabajador.id }}" class="form-control grid-tipo-contrato">
+                                <option value="Indefinido" {% if p.tipo_contrato=='Indefinido' %}selected{% endif %}>
+                                    Indefinido</option>
+                                <option value="Fijo" {% if p.tipo_contrato=='Fijo' %}selected{% endif %}>Fijo</option>
+                            </select>
+                        </td>
+                        <td><input type="date" name="fecha_inicio_{{ p.trabajador.id }}" class="form-control"
+                                value="{{ p.fecha_inicio | default('', true) }}"></td>
+                        <td>
+                            <input type="date" name="fecha_termino_{{ p.trabajador.id }}"
+                                class="form-control grid-fecha-termino"
+                                value="{{ p.fecha_termino | default('', true) }}" {% if p.tipo_contrato !='Fijo'
+                                %}style="display: none;" disabled{% endif %}>
+                        </td>
+                        <td>
+                            <input type="number" name="dias_trabajados_{{ p.trabajador.id }}" class="form-control"
+                                value="{{ p.dias_trabajados }}" min="0" max="30">
+                        </td>
+                        <td><input type="number" name="aportes_{{ p.trabajador.id }}" class="form-control"
+                                value="{{ p.aportes }}"></td>
+                        <td><input type="number" name="adicional_salud_apv_{{ p.trabajador.id }}" class="form-control"
+                                value="{{ p.adicional_salud_apv }}"></td>
+                        <td><input type="number" name="cesantia_licencia_medica_{{ p.trabajador.id }}"
+                                class="form-control" value="{{ p.cesantia_licencia_medica }}"></td>
+                        <td class="text-center cell-cesantia-pensionado">
+                            <div class="custom-control custom-switch"
+                                style="display: {% if p.trabajador.estado_previsional == 'Pensionado' %}block{% else %}none{% endif %};">
+                                <input type="checkbox" class="custom-control-input"
+                                    id="cotiza_cesantia_{{ p.trabajador.id }}"
+                                    name="cotiza_cesantia_pensionado_{{ p.trabajador.id }}" {% if
+                                    p.cotiza_cesantia_pensionado %}checked{% endif %}>
+                                <label class="custom-control-label" for="cotiza_cesantia_{{ p.trabajador.id }}"></label>
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" title="Quitar">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
                     {% endfor %}
-                </select>
-                <button type="button" class="btn btn-secondary" onclick="agregarFila()">+ Agregar</button>
-            </div>
+                </tbody>
+            </table>
         </div>
-    </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header">
-            <h5 class="my-0 fw-normal">Planilla de Trabajadores</h5>
+        <div class="text-right mt-4">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="fas fa-save"></i> Actualizar Planilla
+            </button>
         </div>
-        <div class="card-body">
-            <p class="text-muted small">Modifique los campos manuales. AFP, Salud, Cesantía y Sindicato se recalcularán
-                al guardar.</p>
-
-            <div class="table-responsive">
-                <table class="table table-hover align-middle" id="tabla-carga-lote">
-                    <thead class="table-light">
-                        <tr>
-                            <th rowspan="2" style="width: 15%; vertical-align: middle;">Trabajador</th>
-                            <th colspan="4" class="text-center">Datos del Contrato</th>
-                            <th colspan="4" class="text-center">Variables del Mes</th>
-                            <th rowspan="2" style="width: 5%; vertical-align: middle;">Quitar</th>
-                        </tr>
-                        <tr>
-                            <th style="width: 10%;">Sueldo Imponible</th>
-                            <th style="width: 10%;">Tipo Contrato</th>
-                            <th style="width: 10%;">Fecha Inicio</th>
-                            <th style="width: 10%;">Fecha Fin (si es Fijo)</th>
-                            <th style="width: 5%;">Días Trab.</th>
-                            <th style="width: 10%;">Adic. Salud/APV</th>
-                            <th style="width: 10%;">Cesantía/L.Médica</th>
-                            <th style="width: 10%;">Aportes</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabla-body">
-                        {% for planilla in planillas_guardadas %}
-                        {% set t = planilla.trabajador %}
-                        <tr id="fila-{{ t.id }}">
-                            <input type="hidden" name="trabajador_id" value="{{ t.id }}">
-                            <td>
-                                {{ t.nombre }}<br><small class="text-muted">{{ t.rut | format_rut }}</small>
-                                <div class="form-check form-switch mt-2">
-                                    <input class="form-check-input" type="checkbox" name="esta_finiquitado_{{ t.id }}"
-                                        onchange="toggleFiniquito(this, {{ t.id }})" {% if planilla.esta_finiquitado
-                                        %}checked{% endif %}>
-                                    <label class="form-check-label small"
-                                        for="esta_finiquitado_{{ t.id }}">Finiquitado</label>
-                                </div>
-                                {% if t.estado_previsional == 'Pensionado' %}
-                                <div class="form-check form-switch mt-1">
-                                    <input class="form-check-input" type="checkbox"
-                                        name="cotiza_cesantia_pensionado_{{ t.id }}" {% if
-                                        planilla.cotiza_cesantia_pensionado %}checked{% endif %}>
-                                    <label class="form-check-label small"
-                                        for="cotiza_cesantia_pensionado_{{ t.id }}">Cotiza Cesantía</label>
-                                </div>
-                                {% endif %}
-                            </td>
-                            <td><input type="number" name="sueldo_imponible_{{ t.id }}"
-                                    value="{{ planilla.sueldo_imponible }}" class="form-control form-control-sm"></td>
-                            <td>
-                                <select name="tipo_contrato_{{ t.id }}" class="form-select form-select-sm"
-                                    onchange="toggleFechaTermino(this, {{ t.id }})">
-                                    <option value="Indefinido" {% if planilla.tipo_contrato=='Indefinido' %}selected{%
-                                        endif %}>Indefinido</option>
-                                    <option value="Fijo" {% if planilla.tipo_contrato=='Fijo' %}selected{% endif %}>Fijo
-                                    </option>
-                                </select>
-                            </td>
-                            <td><input type="date" name="fecha_inicio_{{ t.id }}"
-                                    value="{{ planilla.fecha_inicio.strftime('%Y-%m-%d') if planilla.fecha_inicio }}"
-                                    class="form-control form-control-sm"></td>
-                            <td><input type="date" name="fecha_termino_{{ t.id }}"
-                                    value="{{ planilla.fecha_termino.strftime('%Y-%m-%d') if planilla.fecha_termino }}"
-                                    class="form-control form-control-sm"
-                                    style="display: {% if planilla.tipo_contrato == 'Fijo' %}block{% else %}none{% endif %};">
-                            </td>
-                            <td><input type="number" name="dias_trabajados_{{ t.id }}"
-                                    value="{{ planilla.dias_trabajados }}" class="form-control form-control-sm"></td>
-                            <td><input type="number" name="adicional_salud_apv_{{ t.id }}"
-                                    value="{{ planilla.adicional_salud_apv }}" class="form-control form-control-sm">
-                            </td>
-                            <td><input type="number" name="cesantia_licencia_medica_{{ t.id }}"
-                                    value="{{ planilla.cesantia_licencia_medica }}"
-                                    class="form-control form-control-sm"></td>
-                            <td><input type="number" name="aportes_{{ t.id }}" value="{{ planilla.aportes }}"
-                                    class="form-control form-control-sm"></td>
-                            <td>
-                                <button type="button" class="btn btn-danger btn-sm"
-                                    onclick="quitarFila({{ t.id }})">X</button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="text-end mt-4 mb-5">
-        <button type="submit" class="btn btn-success btn-lg">
-            <i class="fas fa-save me-2"></i>Actualizar Planilla
-        </button>
     </div>
 </form>
 
+<template id="row-template">
+    <tr data-id="__ID__" data-estado="__ESTADO__">
+        <td>
+            <input type="hidden" name="trabajador_id" value="__ID__">
+            <strong>__NOMBRE__</strong><br>
+            <small>__RUT__</small>
+        </td>
+        <td><input type="number" name="sueldo_imponible___ID__" class="form-control" value="0"></td>
+        <td>
+            <select name="tipo_contrato___ID__" class="form-control grid-tipo-contrato">
+                <option value="Indefinido" selected>Indefinido</option>
+                <option value="Fijo">Fijo</option>
+            </select>
+        </td>
+        <td><input type="date" name="fecha_inicio___ID__" class="form-control"></td>
+        <td>
+            <input type="date" name="fecha_termino___ID__" class="form-control grid-fecha-termino"
+                style="display: none;" disabled>
+        </td>
+        <td><input type="number" name="dias_trabajados___ID__" class="form-control" value="30" min="0" max="30"></td>
+        <td><input type="number" name="aportes___ID__" class="form-control" value="0"></td>
+        <td><input type="number" name="adicional_salud_apv___ID__" class="form-control" value="0"></td>
+        <td><input type="number" name="cesantia_licencia_medica___ID__" class="form-control" value="0"></td>
+        <td class="text-center cell-cesantia-pensionado">
+            <div class="custom-control custom-switch" style="display: none;">
+                <input type="checkbox" class="custom-control-input" id="cotiza_cesantia___ID__"
+                    name="cotiza_cesantia_pensionado___ID__">
+                <label class="custom-control-label" for="cotiza_cesantia___ID__"></label>
+            </div>
+        </td>
+        <td class="text-center">
+            <button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" title="Quitar">
+                <i class="fas fa-trash-alt"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+
 {% endblock %}
+
 
 {% block scripts %}
 <script>
-    // --- Lógica de Habilitar/Deshabilitar (en el SELECT) ---
-    function deshabilitarOpcion(trabajadorId) {
-        if (trabajadorId) {
-            $('#select-agregar-trabajador option[value="' + trabajadorId + '"]').prop('disabled', true);
-        }
-        $('#select-agregar-trabajador').trigger('change'); // Refrescar Select2
-    }
-    function habilitarOpcion(trabajadorId) {
-        if (trabajadorId) {
-            $('#select-agregar-trabajador option[value="' + trabajadorId + '"]').prop('disabled', false);
-        }
-        $('#select-agregar-trabajador').trigger('change'); // Refrescar Select2
-    }
-
     $(document).ready(function () {
-        // Inicializa Select2
-        $('#select-agregar-trabajador').select2({
-            theme: "bootstrap-5",
-            width: 'style',
-            placeholder: 'Seleccione un trabajador para agregar'
+
+        // --- Lógica para mostrar/ocultar Fecha Término (Req 2) ---
+        function actualizarFechaTermino(selectElement) {
+            var row = $(selectElement).closest('tr');
+            var fechaTerminoInput = row.find('.grid-fecha-termino');
+
+            if ($(selectElement).val() === 'Fijo') {
+                fechaTerminoInput.show().prop('disabled', false);
+            } else {
+                fechaTerminoInput.hide().prop('disabled', true).val('');
+            }
+        }
+
+        // Delegación de eventos para filas nuevas y existentes
+        $('#planilla-tbody').on('change', '.grid-tipo-contrato', function () {
+            actualizarFechaTermino(this);
         });
 
-        // Deshabilita opciones ya en la tabla al cargar
-        $('#tabla-body tr').each(function () {
-            deshabilitarOpcion($(this).find('input[name="trabajador_id"]').val());
+        // Ejecutar al cargar la página para las filas ya existentes
+        $('.grid-tipo-contrato').each(function () {
+            actualizarFechaTermino(this);
         });
-        $('#select-agregar-trabajador').trigger('change');
+
+        // --- Lógica para agregar trabajador (Req 3) ---
+        $('#btn-agregar-trabajador').on('click', function () {
+            var select = $('#trabajador-select');
+            var selectedOption = select.find('option:selected');
+
+            var id = selectedOption.val();
+            var nombre = selectedOption.data('nombre');
+            var rut = selectedOption.data('rut');
+            var estado = selectedOption.data('estado_previsional'); // ¡NUEVO!
+
+            if (!id) {
+                Swal.fire('Error', 'Debe seleccionar un trabajador.', 'error');
+                return;
+            }
+            if ($('#planilla-tbody').find('tr[data-id="' + id + '"]').length > 0) {
+                Swal.fire('Atención', 'Ese trabajador ya está en la planilla.', 'warning');
+                return;
+            }
+
+            var template = $('#row-template').html();
+            template = template.replace(/__ID__/g, id);
+            template = template.replace('__NOMBRE__', nombre);
+            template = template.replace('__RUT__', rut);
+            template = template.replace('__ESTADO__', estado);
+
+            var newRow = $(template);
+
+            // ¡NUEVO! Mostrar el toggle de cesantía SI es pensionado (Req 3)
+            if (estado === 'Pensionado') {
+                newRow.find('.cell-cesantia-pensionado .custom-switch').show();
+            }
+
+            $('#planilla-tbody').append(newRow);
+            select.val(null).trigger('change');
+        });
+
+        // --- Lógica para quitar trabajador (Sin cambios) ---
+        $('#planilla-tbody').on('click', '.btn-remove-row', function () {
+            $(this).closest('tr').remove();
+        });
     });
-
-    // --- Lógica de la Rejilla Principal (Quitar fila) ---
-    function quitarFila(id) {
-        const fila = document.getElementById('fila-' + id);
-        if (fila) {
-            fila.remove();
-            habilitarOpcion(id); // Habilita de nuevo en el dropdown
-        }
-    }
-
-    // --- Lógica de la Rejilla Principal (Añadir fila) ---
-    function agregarFila() {
-        const select = document.getElementById('select-agregar-trabajador');
-        const trabajadorId = select.value;
-
-        if (!trabajadorId) {
-            Swal.fire('Error', 'Por favor, seleccione un trabajador de la lista.', 'error');
-            return;
-        }
-
-        if (document.getElementById('fila-' + trabajadorId)) {
-            Swal.fire('Aviso', 'Ese trabajador ya está en la lista.', 'warning');
-            return;
-        }
-
-        deshabilitarOpcion(trabajadorId); // Deshabilitar
-
-        const option = select.options[select.selectedIndex];
-        const trabajadorNombre = option.getAttribute('data-nombre');
-        const trabajadorRut = option.getAttribute('data-rut');
-        const trabajadorEstado = option.getAttribute('data-estado');
-
-        const tablaBody = document.getElementById('tabla-body');
-        const nuevaFila = document.createElement('tr');
-        nuevaFila.id = 'fila-' + trabajadorId;
-
-        // (El HTML de la fila es el mismo de antes)
-        let htmlFila = `
-                <input type="hidden" name="trabajador_id" value="${trabajadorId}">
-                <td>
-                    ${trabajadorNombre}<br><small class="text-muted">${trabajadorRut}</small>
-                    <div class="form-check form-switch mt-2">
-                        <input class="form-check-input" type="checkbox" name="esta_finiquitado_${trabajadorId}" onchange="toggleFiniquito(this, ${trabajadorId})">
-                        <label class="form-check-label small" for="esta_finiquitado_${trabajadorId}">Finiquitado</label>
-                    </div>
-            `;
-        if (trabajadorEstado === 'Pensionado') {
-            htmlFila += `
-                    <div class="form-check form-switch mt-1">
-                        <input class="form-check-input" type="checkbox" name="cotiza_cesantia_pensionado_${trabajadorId}">
-                        <label class="form-check-label small" for="cotiza_cesantia_pensionado_${trabajadorId}">Cotiza Cesantía</label>
-                    </div>
-                `;
-        }
-        htmlFila += `
-                </td>
-                <td><input type="number" name="sueldo_imponible_${trabajadorId}" value="0" class="form-control form-control-sm"></td>
-                <td>
-                    <select name="tipo_contrato_${trabajadorId}" class="form-select form-select-sm" onchange="toggleFechaTermino(this, ${trabajadorId})">
-                        <option value="Indefinido">Indefinido</option>
-                        <option value="Fijo">Fijo</option>
-                    </select>
-                </td>
-                <td><input type="date" name="fecha_inicio_${trabajadorId}" class="form-control form-control-sm"></td>
-                <td><input type="date" name="fecha_termino_${trabajadorId}" class="form-control form-control-sm" style="display: none;"></td>
-                <td><input type="number" name="dias_trabajados_${trabajadorId}" value="30" class="form-control form-control-sm"></td>
-                <td><input type="number" name="adicional_salud_apv_${trabajadorId}" value="0" class="form-control form-control-sm"></td>
-                <td><input type="number" name="cesantia_licencia_medica_${trabajadorId}" value="0" class="form-control form-control-sm"></td>
-                <td><input type="number" name="aportes_${trabajadorId}" value="0" class="form-control form-control-sm"></td>
-                <td>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="quitarFila(${trabajadorId})">X</button>
-                </td>
-            `;
-        nuevaFila.innerHTML = htmlFila;
-        tablaBody.appendChild(nuevaFila);
-
-        $(select).val(null).trigger('change'); // Resetea Select2
-    }
-
-    // --- Funciones de Toggle (Sin cambios) ---
-    function toggleFechaTermino(selectElement, id) {
-        const fechaTerminoInput = document.querySelector(`input[name="fecha_termino_${id}"]`);
-        fechaTerminoInput.style.display = (selectElement.value === 'Fijo') ? 'block' : 'none';
-    }
-    function toggleFiniquito(checkboxElement, id) { }
 </script>
 {% endblock %}

@@ -1,0 +1,227 @@
+/* app/static/style.css */
+
+/* --- Importar Fuente Limpia --- */
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
+
+/* --- 1. Estilos Globales y de Fondo --- */
+body {
+    font-family: 'Lato', sans-serif;
+    background-color: #f8f9fa;
+    /* Fondo gris muy suave */
+    color: #333;
+}
+
+/* --- 2. Barra de Navegación --- */
+.navbar {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+/* --- 3. El Componente "Tarjeta" (Card) --- */
+.card {
+    border: none;
+    /* Quitamos el borde feo */
+    border-radius: 8px;
+    /* Bordes más suaves */
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    /* Sombra moderna */
+    margin-bottom: 1.5rem;
+}
+
+/* --- 4. Contenedor de Cabecera (Títulos de Página) --- */
+.header-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.header-container h2 {
+    margin: 0;
+    color: #212529;
+}
+
+.icon-header {
+    margin-right: 10px;
+    color: var(--primary);
+}
+
+/* --- 5. Envoltura de Formularios (¡Clave!) --- */
+.form-container-wrapper {
+    max-width: 800px;
+    /* Ancho máximo para formularios */
+    margin: 0 auto;
+    /* Centrar el formulario en la página */
+}
+
+/* --- 6. Tarjetas de KPI (Dashboard) --- */
+.kpi-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    border-left: 5px solid var(--primary);
+    margin-bottom: 1rem;
+    /* Añadido para espacio en móviles */
+}
+
+.kpi-card .kpi-icon {
+    font-size: 2.5rem;
+    margin-right: 1.5rem;
+    color: var(--primary);
+    width: 60px;
+    text-align: center;
+}
+
+.kpi-card .kpi-content .kpi-number {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #333;
+    line-height: 1.2;
+}
+
+.kpi-card .kpi-content .kpi-label {
+    font-size: 1rem;
+    color: #6c757d;
+    text-transform: uppercase;
+}
+
+/* =========================================== */
+/* === ¡ESTILOS ACTUALIZADOS Y NUEVOS! === */
+/* =========================================== */
+
+/* --- 7. Tarjetas de Acceso Rápido (Dashboard) --- */
+a.action-card-link {
+    text-decoration: none;
+    color: inherit;
+}
+
+.action-card {
+    text-align: center;
+    padding: 2rem 1.5rem;
+    transition: all 0.3s ease;
+    background-color: #fff;
+}
+
+.action-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.action-card .action-icon {
+    font-size: 3rem;
+    color: var(--primary);
+    margin-bottom: 1rem;
+}
+
+.action-card h5 {
+    font-weight: 700;
+    color: #333;
+}
+
+.action-card p {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+/* --- 8. Formularios Selectores (Carga Lote, Reporte Masivo) --- */
+.form-selector-wrapper {
+    max-width: 600px;
+    /* Más angosto que el form de edición */
+    margin: 0 auto;
+}
+
+/* --- 9. Resultados de Reportes Masivos --- */
+.report-result-list .list-group-item {
+    border: none;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 1.25rem;
+}
+
+.report-result-list .list-group-item:last-child {
+    border-bottom: none;
+}
+
+.report-result-list .report-name {
+    font-weight: 700;
+    color: #333;
+}
+
+.report-result-list .report-rut {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+/* Estilo para el checkbox de selección */
+.report-result-list .custom-control-label {
+    width: 100%;
+    /* Permite hacer clic en toda la fila */
+}
+
+/* --- 10. Cuadrícula (Grid) de Carga de Planillas --- */
+.planilla-grid-container {
+    max-height: 60vh;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+}
+
+.planilla-grid-table {
+    width: 100%;
+    min-width: 1200px;
+    font-size: 0.9rem;
+}
+
+.planilla-grid-table thead th {
+    position: sticky;
+    top: 0;
+    background: #f8f9fa;
+    z-index: 10;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.1);
+    white-space: nowrap;
+}
+
+.planilla-grid-table tbody td {
+    vertical-align: middle;
+    padding: 0.25rem;
+}
+
+.planilla-grid-table .form-control {
+    height: 32px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+    border-radius: 4px;
+}
+
+.planilla-grid-table input[type="date"] {
+    min-width: 140px;
+}
+
+.planilla-grid-table input[type="number"] {
+    min-width: 90px;
+    text-align: right;
+}
+
+/* --- 11. Estilos para Toggle Switch --- */
+.planilla-grid-table .custom-switch {
+    padding-left: 2.25rem;
+    margin-top: 5px;
+    /* Centrado vertical simple */
+    min-height: auto;
+}
+
+.form-container .custom-switch {
+    padding-top: 5px;
+    padding-left: 2.5rem;
+    /* Espacio estándar de formulario */
+    min-height: 1.5rem;
+    /* Altura estándar */
+}
